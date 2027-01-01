@@ -10,6 +10,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@hello-pangea/dnd": "18.0.1",
     "@zxing/browser": "^0.2.0",
     "idb": "^8.0.3",
     "react": "^18.3.1",

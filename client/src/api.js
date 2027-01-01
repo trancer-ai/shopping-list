@@ -7,6 +7,7 @@ import {
   cacheGetItem
 } from './db.js';
 import { createHttp, createItemSync } from './itemSync.js';
+import { sortItems, nextPosition } from './itemOrder.js';
 
 const newId = () => crypto.randomUUID();
 
@@ -27,7 +28,7 @@ export async function getItems(listId = 'default', sort = 'category') {
     await cacheReplaceAllItems(data);
     return data;
   } catch {
-    return cacheGetAllItems();
+    return sortItems(await cacheGetAllItems(), sort);
   }
 }
 
@@ -51,7 +52,7 @@ export async function addItem(item) {
     note: item.note || '',
     category: item.category || 'General Food',
     isChecked: false,
-    position: 999999,
+    position: nextPosition(await cacheGetAllItems()),
     version: 1,
     updatedAt: new Date().toISOString(),
   };
@@ -64,10 +65,8 @@ export function editItem(id, patch, expectedVersion) {
   return sync.update(id, patch, expectedVersion);
 }
 
-export async function updateItem(id, patch) {
-  const existing = await cacheGetItem(id);
-  const { item } = await sync.update(id, patch, existing?.version ?? 1);
-  return item;
+export function updateItem(id, patch) {
+  return sync.apply(id, patch);
 }
 
 export async function deleteItem(id) {

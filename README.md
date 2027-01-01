@@ -9,7 +9,8 @@ A simple, fast, **offline-capable** shopping list web app with category sorting,
 - **Add, edit, delete** shopping list items: tap ✎ to change an item's name, quantity, note or category
 - **📷 Barcode scanning**: scan a product with your phone's camera to prefill name, category and pack size before adding (see [Barcode Scanning](#-barcode-scanning) below)
 - **Category tags** (F&V, Meat, Deli, Bakery, etc.) with colour coding
-- Sort by **Category**, **Alphabetical**, **Most Recent**, or **Manual** order
+- Sort by **Category**, **Alphabetical**, **Most Recent**, or **Manual** order; each device remembers its choice
+- **Drag to reorder**: hold an item and drag it on a phone, or click and drag with a mouse. This switches to Manual, which is one order shared by everyone
 - **Offline mode** (PWA + local IndexedDB cache)
 - Robust sync with queued POST/PATCH/DELETE and safe replay
 - **Live updates**: other connected devices see your changes instantly over WebSocket, no refresh needed
@@ -28,7 +29,9 @@ shopping-list/
 ├─ client/                 # Frontend (Vite + React)
 │  ├─ public/              # Service worker, manifest, PWA icons
 │  ├─ src/
-│  │  ├─ App.jsx            # UI, local state, undo/history, sort, reorder
+│  │  ├─ App.jsx            # UI, local state, undo/history
+│  │  ├─ ItemList.jsx       # The list and drag to reorder (@hello-pangea/dnd)
+│  │  ├─ itemOrder.js       # Sorting and manual order
 │  │  ├─ BarcodeScanner.jsx # Camera barcode decoding (@zxing/browser)
 │  │  ├─ api.js             # HTTP client, offline queue, idempotency keys
 │  │  ├─ ws.js               # WebSocket client for live updates
@@ -110,6 +113,7 @@ docker-compose down -v
 - Optimistic concurrency: updates carry the `version` the client last saw. If another client changed the item first, the server rejects the update (HTTP 409) with the current item instead of silently overwriting it.
 - Replay on reconnect: On network recovery, the app replays the queue to the server, then does one reconciling fetch, then resumes listening for live updates over WebSocket.
 - Overlapping changes: when a queued change meets a newer version on the server, only the fields that were changed are reapplied on top of it. Queued changes to an item that has since been deleted are dropped.
+- Sorting happens on the device, so the chosen order also applies offline.
 - Live updates: connected clients receive other clients' changes over WebSocket without needing to refresh.
 - Refresh policy: The list refreshes automatically only when the queue is fully flushed to prevent items from “disappearing/reappearing” during sync.
 - Status & manual sync: The UI shows sync status (e.g., Online (Synchronized) or Sync Pending) and includes a Sync button to trigger replay.

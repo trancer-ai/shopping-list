@@ -153,7 +153,7 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
     return running;
   }
 
-  return {
+  const sync = {
     queueLength: () => loadQueue().length,
     replay,
 
@@ -210,6 +210,19 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
       return { status: 'saved', item };
     },
 
+    // For changes that should win even if the item was changed elsewhere
+    // meanwhile, such as a tick or a new position.
+    async apply(id, patch) {
+      const cached = await cache.get(id);
+      if (!cached) return; // deleted
+      let { version } = cached;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const result = await sync.update(id, patch, version);
+        if (result.status !== 'conflict') return;
+        version = result.item.version;
+      }
+    },
+
     async remove(id) {
       const path = `/api/items/${id}`;
       const body = { operationId: newOperationId() };
@@ -239,4 +252,5 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
       await cache.remove(id);
     }
   };
+  return sync;
 }

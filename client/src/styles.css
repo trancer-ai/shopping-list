@@ -12,8 +12,11 @@ header { flex-wrap: wrap; }
 input { flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; }
 button { padding: 8px 12px; border: 0; background: #111; color: #fff; border-radius: 8px; cursor: pointer; }
 .list { list-style: none; padding: 0; margin: 0; }
-.list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.05); margin: 8px 0; }
+.list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.05); margin: 0 0 8px; }
+/* Holding a row drags it, so it mustn't select text or open the iOS menu */
+.list li { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .list li.checked { opacity: .6; text-decoration: line-through; }
+.list li.dragging { opacity: 1; box-shadow: 0 8px 24px rgba(0,0,0,.28); outline: 2px solid #111; }
 /* Long item text wraps instead of pushing the row's buttons off screen */
 .list li label { min-width: 0; overflow-wrap: anywhere; }
 .list li .actions { flex-shrink: 0; }
