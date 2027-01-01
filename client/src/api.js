@@ -77,3 +77,9 @@ export async function deleteItem(id) {
 
 export const getQueueLength = () => sync.queueLength();
 export const replayQueue = () => sync.replay();
+
+// Keep the offline cache in step with a live update from the server.
+export async function cacheLiveUpdate(msg) {
+  if (msg.type === 'item.deleted') await sync.receiveDeleted(msg.id);
+  else if (msg.item) await sync.receive(msg.item);
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { getItems, addItem, editItem, updateItem, deleteItem, replayQueue, getQueueLength, lookupBarcode } from './api.js';
+import { getItems, addItem, editItem, updateItem, deleteItem, replayQueue, getQueueLength, lookupBarcode, cacheLiveUpdate } from './api.js';
 import { connectLiveUpdates } from './ws.js';
 import BarcodeScanner from './BarcodeScanner.jsx';
 import ItemDialog from './ItemDialog.jsx';
@@ -97,6 +97,7 @@ export default function App() {
   // live updates from other clients via WebSocket
   useEffect(() => {
     const disconnect = connectLiveUpdates((msg) => {
+      cacheLiveUpdate(msg).catch(() => {});
       if (msg.type === 'item.created' || msg.type === 'item.updated') {
         setItems((prev) => {
           const idx = prev.findIndex((i) => i.id === msg.item.id);
@@ -147,12 +148,12 @@ export default function App() {
 
   function openEdit(item) {
     const original = toDraft(item);
-    setEditing({ id: item.id, version: item.version, original, draft: original, message: '', busy: false });
+    setEditing({ token: {}, id: item.id, version: item.version, original, draft: original, message: '', busy: false });
   }
 
   async function onSaveEdit(e) {
     e.preventDefault();
-    const { id, version, original, draft } = editing;
+    const { token, id, version, original, draft } = editing;
     if (!draft.name.trim()) return;
     const patch = changedFields(original, draft);
     if (!Object.keys(patch).length) {
@@ -161,8 +162,8 @@ export default function App() {
     }
 
     const before = items;
-    // The dialog may be cancelled, or reopened for another item, while saving.
-    const updateDialog = (next) => setEditing(prev => (prev?.id === id ? next : prev));
+    // The dialog may be cancelled, or reopened, while saving.
+    const updateDialog = (next) => setEditing(prev => (prev?.token === token ? next : prev));
     updateDialog({ ...editing, message: '', busy: true });
     let result;
     try {
@@ -177,6 +178,7 @@ export default function App() {
       // Show their change in the list too, so a later Undo won't revert it.
       setItems(prev => prev.map(i => (i.id === id ? current : i)));
       updateDialog({
+        token,
         id,
         version: current.version,
         original: toDraft(current),

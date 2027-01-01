@@ -5,11 +5,16 @@ const QUEUE_KEY = 'sl.queue.v1';
 
 export function createHttp(fetchFn) {
   return async function http(method, path, body) {
-    const res = await fetchFn(path, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
-    });
+    let res;
+    try {
+      res = await fetchFn(path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch (err) {
+      throw Object.assign(new Error(err.message), { unreachable: true });
+    }
     if (res.status === 409) {
       const data = await res.json().catch(() => ({}));
       const err = new Error('version conflict');
@@ -43,8 +48,10 @@ function applyPatch(item, { operationId, version, ...patch }) {
 
 export function createItemSync({ http, storage, cache, newOperationId }) {
   function loadQueue() {
-    try { return JSON.parse(storage.getItem(QUEUE_KEY) || '[]'); }
-    catch { return []; }
+    try {
+      // Early versions queued deletes without a body, which the server rejects.
+      return JSON.parse(storage.getItem(QUEUE_KEY) || '[]').filter((j) => j.body?.operationId);
+    } catch { return []; }
   }
   // Always edits a freshly loaded queue: jobs can be added while a request is
   // in flight, and saving an earlier copy would discard them.
@@ -59,31 +66,56 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
   }
   const hasQueued = (id) => loadQueue().some((j) => itemIdOf(j) === id);
 
+  const isQueuedFor = (id, type) => (j) => j.type === type && itemIdOf(j) === id;
+
+  // Keep a server copy of an item in the cache, with our unsent changes on top.
+  async function cacheServerItem(item) {
+    const queue = loadQueue();
+    if (queue.some(isQueuedFor(item.id, 'DELETE'))) return;
+    await cache.upsert(
+      queue.filter(isQueuedFor(item.id, 'PATCH')).reduce((acc, j) => applyPatch(acc, j.body), item)
+    );
+  }
+
   async function settleAccepted(job, item) {
     const id = itemIdOf(job);
     dequeue(job.body.operationId);
     if (job.type === 'DELETE') return cache.remove(id);
 
     // Later changes to this item were queued against the version before this one.
-    const isLaterPatch = (j) => j.type === 'PATCH' && itemIdOf(j) === id;
+    const isLaterPatch = isQueuedFor(id, 'PATCH');
     editQueue((q) => q.map((j) => (
       isLaterPatch(j) ? { ...j, body: { ...j.body, version: item.version } } : j
     )));
-    const shown = loadQueue().filter(isLaterPatch).reduce((acc, j) => applyPatch(acc, j.body), item);
-    await cache.upsert(shown);
+    await cacheServerItem(item);
   }
 
-  // Returns false if the job has to stay queued.
+  // An add can reach the server even though its response was lost, and sending
+  // it again later fails as a duplicate. Ask first: version 0 never matches, so
+  // this changes nothing and answers with the item if it is there.
+  async function sendQueuedAdd(job) {
+    try {
+      await http('PATCH', `/api/items/${job.body.id}`, { operationId: newOperationId(), version: 0 });
+    } catch (err) {
+      if (err.conflict && err.current) return err.current;
+      if (!err.notFound) throw err;
+    }
+    return http('POST', job.path, job.body);
+  }
+
+  // Returns 'done', or 'failed' / 'unreachable' if the job has to stay queued.
   async function replayJob(job, attempted, canRetry = true) {
     attempted.add(job.body.operationId);
     let item;
     try {
-      item = await http(job.type, job.path, job.body);
+      item = job.type === 'POST'
+        ? await sendQueuedAdd(job)
+        : await http(job.type, job.path, job.body);
     } catch (err) {
       if (err.notFound && job.type !== 'POST') {
         dequeue(job.body.operationId);
         await cache.remove(itemIdOf(job));
-        return true;
+        return 'done';
       }
       if (err.conflict && err.current && job.type === 'PATCH' && canRetry) {
         // Someone else changed the item. Reapply just our fields on top. The
@@ -94,10 +126,10 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
         )));
         return replayJob({ ...job, body }, attempted, false);
       }
-      return false;
+      return err.unreachable ? 'unreachable' : 'failed';
     }
     await settleAccepted(job, item);
-    return true;
+    return 'done';
   }
 
   async function runReplay() {
@@ -108,7 +140,10 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
         !attempted.has(j.body.operationId) && !blocked.has(itemIdOf(j))
       ));
       if (!job) return loadQueue().length;
-      if (!(await replayJob(job, attempted))) blocked.add(itemIdOf(job));
+      const outcome = await replayJob(job, attempted);
+      // Don't wait for every other job to time out as well.
+      if (outcome === 'unreachable') return loadQueue().length;
+      if (outcome === 'failed') blocked.add(itemIdOf(job));
     }
   }
 
@@ -149,11 +184,12 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
       }
 
       if (hasQueued(id)) {
+        // Store the change before waiting, so closing the app can't lose it.
+        const queued = await queueUpdate();
         await replay();
-        if (hasQueued(id)) return queueUpdate();
+        if (hasQueued(id)) return queued;
         const synced = await cache.get(id);
-        if (!synced) return { status: 'deleted' };
-        body.version = synced.version;
+        return synced ? { status: 'saved', item: synced } : { status: 'deleted' };
       }
 
       let item;
@@ -177,16 +213,29 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
     async remove(id) {
       const path = `/api/items/${id}`;
       const body = { operationId: newOperationId() };
-      if (hasQueued(id)) await replay();
       if (hasQueued(id)) {
         enqueue('DELETE', path, body);
-      } else {
-        try {
-          await http('DELETE', path, body);
-        } catch (err) {
-          if (!err.notFound) enqueue('DELETE', path, body);
-        }
+        await cache.remove(id);
+        await replay();
+        return;
       }
+      try {
+        await http('DELETE', path, body);
+      } catch (err) {
+        if (!err.notFound) enqueue('DELETE', path, body);
+      }
+      await cache.remove(id);
+    },
+
+    // Changes pushed by the server. Caching them lets those items be edited
+    // offline, and lets changes be checked against the right version.
+    async receive(item) {
+      const cached = await cache.get(item.id);
+      if (cached?.version > item.version) return;
+      await cacheServerItem(item);
+    },
+
+    async receiveDeleted(id) {
       await cache.remove(id);
     }
   };
