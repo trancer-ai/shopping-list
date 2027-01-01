@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { CATS } from './categories.js';
 
 const KEY_TO_COLOR = Object.fromEntries(CATS.map(c => [c.key, c.color]));
+
+// The library picks a row up after 120ms, which is shorter than many taps, and
+// then ignores the tap. Releasing within this time without moving still counts.
+const TAP_MS = 400;
+const TAP_MOVE_PX = 10;
 
 // The only place that knows about the drag-and-drop library. Touch drags start
 // after a short hold, so taps and scrolling keep working.
@@ -11,6 +16,25 @@ export default function ItemList({ items, onReorder, onToggle, onEdit, onDelete 
   // live updates can't shift rows under the user's finger.
   const [frozen, setFrozen] = useState(null);
   const shown = frozen ?? items;
+
+  const lifted = useRef(false);
+  const touch = useRef(null);
+
+  function onTouchStart(e) {
+    const { clientX: x, clientY: y } = e.touches[0];
+    lifted.current = false;
+    touch.current = { x, y, time: e.timeStamp };
+  }
+
+  function onTouchEnd(e, item) {
+    const start = touch.current;
+    touch.current = null;
+    // If the row wasn't picked up, the browser handles the tap as usual.
+    if (!start || !lifted.current || !e.target.closest('label')) return;
+    const { clientX, clientY } = e.changedTouches[0];
+    const moved = Math.hypot(clientX - start.x, clientY - start.y);
+    if (e.timeStamp - start.time < TAP_MS && moved < TAP_MOVE_PX) onToggle(item);
+  }
 
   function onDragEnd({ source, destination }) {
     setFrozen(null);
@@ -22,7 +46,11 @@ export default function ItemList({ items, onReorder, onToggle, onEdit, onDelete 
   }
 
   return (
-    <DragDropContext onDragStart={() => setFrozen(items)} onDragEnd={onDragEnd}>
+    <DragDropContext
+      onBeforeDragStart={() => { lifted.current = true; }}
+      onDragStart={() => setFrozen(items)}
+      onDragEnd={onDragEnd}
+    >
       <Droppable droppableId="items">
         {(drop) => (
           <ul className="list" ref={drop.innerRef} {...drop.droppableProps}>
@@ -36,6 +64,8 @@ export default function ItemList({ items, onReorder, onToggle, onEdit, onDelete 
                     {...drag.draggableProps}
                     {...drag.dragHandleProps}
                     role="listitem"
+                    onTouchStart={onTouchStart}
+                    onTouchEnd={(e) => onTouchEnd(e, item)}
                     className={[item.isChecked && 'checked', isDragging && 'dragging'].filter(Boolean).join(' ')}
                   >
                     <label>

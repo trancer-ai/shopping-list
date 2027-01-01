@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { getItems, addItem, editItem, updateItem, moveItem, deleteItem, replayQueue, getQueueLength, lookupBarcode, cacheLiveUpdate } from './api.js';
+import { getItems, addItem, editItem, updateItem, deleteItem, replayQueue, getQueueLength, lookupBarcode, cacheLiveUpdate } from './api.js';
 import { connectLiveUpdates } from './ws.js';
 import BarcodeScanner from './BarcodeScanner.jsx';
 import ItemDialog from './ItemDialog.jsx';
@@ -248,7 +248,7 @@ export default function App() {
     setOrderOverride(prev => new Map([...(prev ?? []), ...positions]));
     saves.last = saves.last.then(async () => {
       try {
-        await Promise.all([...positions].map(([id, position]) => moveItem(id, position)));
+        await Promise.all([...positions].map(([id, position]) => updateItem(id, { position })));
         await refresh();
       } catch (e) {
         setError(e.message || 'Failed to save the order');

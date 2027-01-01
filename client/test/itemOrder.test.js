@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sortItems, withPositions, changedPositions, loadSort, saveSort } from '../src/itemOrder.js';
+import { sortItems, withPositions, changedPositions, nextPosition, loadSort, saveSort } from '../src/itemOrder.js';
 
 const ids = (items) => items.map((i) => i.id).join('');
 const at = (id, position) => ({ id, position });
@@ -76,4 +76,9 @@ test('Manual is remembered', () => {
 test('a missing or unknown saved sort falls back to category', () => {
   assert.equal(loadSort(fakeStorage()), 'category');
   assert.equal(loadSort(fakeStorage({ 'sl.sort.v1': 'bogus' })), 'category');
+});
+
+test('a new item goes after the last one', () => {
+  assert.equal(nextPosition([at('a', 7), at('b', 2)]), 8);
+  assert.equal(nextPosition([]), 1);
 });

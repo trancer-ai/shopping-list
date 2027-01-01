@@ -371,10 +371,10 @@ test('a live delete removes the cached item', async () => {
   assert.equal(cached.has('a'), false);
 });
 
-test("move is reapplied over another device's change", async () => {
+test("a move is reapplied over another device's change", async () => {
   const { sync, server, otherDevice } = setup();
   otherDevice('a', { qty: '3' });
-  await sync.move('a', 5);
+  await sync.apply('a', { position: 5 });
 
   assert.equal(server.rows.get('a').position, 5);
   assert.equal(server.rows.get('a').qty, '3');
@@ -383,7 +383,7 @@ test("move is reapplied over another device's change", async () => {
 test('an offline move syncs on reconnect', async () => {
   const { sync, server } = setup();
   server.offline = true;
-  await sync.move('a', 5);
+  await sync.apply('a', { position: 5 });
   server.offline = false;
 
   assert.equal(await sync.replay(), 0);
@@ -393,8 +393,27 @@ test('an offline move syncs on reconnect', async () => {
 test('moving a deleted item does nothing', async () => {
   const { sync, server } = setup();
   server.rows.delete('a');
-  await sync.move('a', 5);
+  await sync.apply('a', { position: 5 });
 
   assert.equal(sync.queueLength(), 0);
   assert.equal(server.rows.has('a'), false);
+});
+
+test("a tick is reapplied over another device's reorder", async () => {
+  const { sync, server, otherDevice } = setup();
+  otherDevice('a', { position: 4 });
+  await sync.apply('a', { isChecked: true });
+
+  assert.equal(server.rows.get('a').isChecked, true);
+  assert.equal(server.rows.get('a').position, 4);
+});
+
+test('moving an item already deleted here does not bring back a blank row', async () => {
+  const { sync, server, cached } = setup();
+  server.offline = true;
+  await sync.remove('a');
+  await sync.apply('a', { position: 5 });
+
+  assert.equal(cached.has('a'), false);
+  assert.equal(sync.queueLength(), 1);
 });

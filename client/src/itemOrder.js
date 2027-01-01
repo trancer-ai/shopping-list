@@ -49,6 +49,11 @@ export function changedPositions(items, orderedIds) {
   );
 }
 
+// Where the server will put a new item: after all the others.
+export function nextPosition(items) {
+  return Math.max(0, ...items.map((i) => i.position)) + 1;
+}
+
 export function loadSort(storage) {
   const saved = storage.getItem(SORT_KEY);
   return saved !== null && Object.hasOwn(COMPARE, saved) ? saved : DEFAULT_SORT;

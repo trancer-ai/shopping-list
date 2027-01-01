@@ -210,11 +210,14 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
       return { status: 'saved', item };
     },
 
-    // A new position still applies if the item was changed elsewhere meanwhile.
-    async move(id, position) {
-      let version = (await cache.get(id))?.version ?? 1;
+    // For changes that should win even if the item was changed elsewhere
+    // meanwhile, such as a tick or a new position.
+    async apply(id, patch) {
+      const cached = await cache.get(id);
+      if (!cached) return; // deleted
+      let { version } = cached;
       for (let attempt = 0; attempt < 3; attempt++) {
-        const result = await sync.update(id, { position }, version);
+        const result = await sync.update(id, patch, version);
         if (result.status !== 'conflict') return;
         version = result.item.version;
       }
