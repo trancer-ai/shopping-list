@@ -14,6 +14,12 @@ button { padding: 8px 12px; border: 0; background: #111; color: #fff; border-rad
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.05); margin: 8px 0; }
 .list li.checked { opacity: .6; text-decoration: line-through; }
+/* Long item text wraps instead of pushing the row's buttons off screen */
+.list li label { min-width: 0; overflow-wrap: anywhere; }
+.list li .actions { flex-shrink: 0; }
+@media (max-width: 480px) {
+  .list li .actions button { padding: 8px; }
+}
 .name { font-weight: 600; }
 .meta { color: #666; font-size: .9em; }
 .actions button { background: transparent; color: #333; border: 1px solid #ddd; }
@@ -23,6 +29,7 @@ header .actions { flex-wrap: wrap; }
 @media (max-width: 480px) {
   header .actions { width: 100%; justify-content: flex-start; }
 }
+form button:disabled { opacity: .5; cursor: default; }
 .error { color: #b00020; }
 .cat-badge {
     display: inline-block;
