@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toDraft, changedFields, rebaseDraft } from '../src/itemDraft.js';
+import { toDraft, changedFields, rebaseDraft, sameFields } from '../src/itemDraft.js';
 
 const original = { name: 'Yogurt', qty: '', note: '', category: 'General Food' };
 
@@ -22,4 +22,10 @@ test('rebaseDraft keeps typed fields and takes the latest for the rest', () => {
   assert.deepEqual(
     rebaseDraft(original, { ...original, note: 'Greek' }, { ...original, qty: '3', note: 'Plain' }),
     { ...original, qty: '3', note: 'Greek' });
+});
+test('sameFields ignores position, version and ticks', () => {
+  assert.equal(sameFields({ ...original, position: 1, version: 1, isChecked: false }, { ...original, position: 9, version: 4, isChecked: true }), true);
+});
+test('sameFields notices a changed field', () => {
+  assert.equal(sameFields(original, { ...original, qty: '2' }), false);
 });

@@ -1,10 +1,12 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { getItems, addItem, editItem, updateItem, deleteItem, replayQueue, getQueueLength, lookupBarcode, cacheLiveUpdate } from './api.js';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { getItems, addItem, editItem, updateItem, moveItem, deleteItem, replayQueue, getQueueLength, lookupBarcode, cacheLiveUpdate } from './api.js';
 import { connectLiveUpdates } from './ws.js';
 import BarcodeScanner from './BarcodeScanner.jsx';
 import ItemDialog from './ItemDialog.jsx';
+import ItemList from './ItemList.jsx';
 import { CATS, DEFAULT_CAT } from './categories.js';
-import { toDraft, changedFields, rebaseDraft } from './itemDraft.js';
+import { toDraft, changedFields, rebaseDraft, sameFields } from './itemDraft.js';
+import { sortItems, withPositions, changedPositions, loadSort, saveSort } from './itemOrder.js';
 
 const KEY_TO_COLOR = Object.fromEntries(CATS.map(c => [c.key, c.color]));
 
@@ -31,18 +33,32 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const [scanForm, setScanForm] = useState(null); // null = no confirm dialog open
   const [editing, setEditing] = useState(null); // null = no edit dialog open
-  const [sort, setSort] = useState('category'); // 'category' | 'alpha' | 'recent' | '' (manual)
+  const [sort, setSort] = useState(() => loadSort(localStorage)); // 'category' | 'alpha' | 'recent' | '' (manual)
+
+  // Positions from a drag that is still being saved (Map of id -> position).
+  // Applied on top of the items so half-saved orders never show.
+  const [orderOverride, setOrderOverride] = useState(null);
+  const orderSaves = useRef({ last: Promise.resolve(), pending: 0 });
+  const shownItems = useMemo(
+    () => sortItems(withPositions(items, orderOverride), sort),
+    [items, orderOverride, sort]
+  );
 
   // status badge
   const [status, setStatus] = useState(navigator.onLine ? '' : 'Offline Mode');
   const [statusColor, setStatusColor] = useState(navigator.onLine ? '' : '#c62828'); // red
 
-  // history for Undo (store last few snapshots)
+  // history for Undo (last few changes). An entry is either { items }, a snapshot
+  // of the list, or { positions, sort }, the order and sort before a drag.
   const [history, setHistory] = useState([]);
 
-  function pushHistory(snapshot = items) {
-    // shallow copy items for snapshot
-    setHistory(h => [snapshot.map(i => ({ ...i })), ...h].slice(0, 5));
+  function pushHistory(entry = { items: shownItems.map(i => ({ ...i })) }) {
+    setHistory(h => [entry, ...h].slice(0, 5));
+  }
+
+  function changeSort(next) {
+    setSort(next);
+    saveSort(localStorage, next);
   }
 
   async function refresh() {
@@ -58,8 +74,8 @@ export default function App() {
     }
   }
 
-  // initial + on sort change
-  useEffect(() => { refresh(); }, [sort]);
+  // Changing the sort needs no refresh: the list is sorted here.
+  useEffect(() => { refresh(); }, []);
 
   // online/offline listeners + sync on reconnect
   useEffect(() => {
@@ -102,6 +118,7 @@ export default function App() {
         setItems((prev) => {
           const idx = prev.findIndex((i) => i.id === msg.item.id);
           if (idx === -1) return [...prev, msg.item];
+          if (prev[idx].version > msg.item.version) return prev; // arrived late
           const next = prev.slice();
           next[idx] = msg.item;
           return next;
@@ -161,13 +178,17 @@ export default function App() {
       return;
     }
 
-    const before = items;
+    const before = { items: shownItems.map(i => ({ ...i })) };
     // The dialog may be cancelled, or reopened, while saving.
     const updateDialog = (next) => setEditing(prev => (prev?.token === token ? next : prev));
     updateDialog({ ...editing, message: '', busy: true });
     let result;
     try {
       result = await editItem(id, patch, version);
+      // If the item was only moved or ticked meanwhile, there's nothing to warn about.
+      for (let retries = 0; retries < 2 && result.status === 'conflict' && sameFields(original, result.item); retries++) {
+        result = await editItem(id, patch, result.item.version);
+      }
     } catch {
       updateDialog({ ...editing, message: "Couldn't save. Try again.", busy: false });
       return;
@@ -211,19 +232,32 @@ export default function App() {
     await refresh();
   }
 
-  async function move(item, delta) {
-    if (sort) return; // only meaningful when using manual order (sort == '')
-    const idx = items.findIndex(i => i.id === item.id);
-    const newIdx = Math.max(0, Math.min(items.length - 1, idx + delta));
-    if (newIdx === idx) return;
+  function onReorder(orderedIds) {
+    const positions = changedPositions(shownItems, orderedIds);
+    if (!positions.size && sort === '') return;
+    const before = new Map(shownItems.filter(i => positions.has(i.id)).map(i => [i.id, i.position]));
+    pushHistory({ positions: before, sort });
+    changeSort('');
+    if (positions.size) saveOrder(positions);
+  }
 
-    pushHistory();
-    const newList = items.slice();
-    newList.splice(idx, 1);
-    newList.splice(newIdx, 0, item);
-    const updates = newList.map((it, i) => ({ id: it.id, position: i + 1 }));
-    await Promise.all(updates.map(u => updateItem(u.id, { position: u.position })));
-    await refresh();
+  // Saves run one after another, so an older order can't finish last.
+  function saveOrder(positions) {
+    const saves = orderSaves.current;
+    saves.pending += 1;
+    setOrderOverride(prev => new Map([...(prev ?? []), ...positions]));
+    saves.last = saves.last.then(async () => {
+      try {
+        await Promise.all([...positions].map(([id, position]) => moveItem(id, position)));
+        await refresh();
+      } catch (e) {
+        setError(e.message || 'Failed to save the order');
+      } finally {
+        saves.pending -= 1;
+        if (saves.pending === 0) setOrderOverride(null);
+      }
+    });
+    return saves.last;
   }
 
   async function manualSync() {
@@ -250,7 +284,14 @@ export default function App() {
     if (!prev) return;
     setHistory(h => h.slice(1));
 
-    const prevById = new Map(prev.map(i => [i.id, i]));
+    if (prev.positions) {
+      changeSort(prev.sort);
+      await saveOrder(prev.positions);
+      showUndone();
+      return;
+    }
+
+    const prevById = new Map(prev.items.map(i => [i.id, i]));
     const currById = new Map(items.map(i => [i.id, i]));
     const ops = [];
 
@@ -263,7 +304,6 @@ export default function App() {
       if (curr.note !== prevItem.note) patch.note = prevItem.note;
       if (curr.category !== prevItem.category) patch.category = prevItem.category;
       if (curr.isChecked !== prevItem.isChecked) patch.isChecked = prevItem.isChecked;
-      if (curr.position !== prevItem.position) patch.position = prevItem.position;
       if (Object.keys(patch).length) ops.push(() => updateItem(id, patch));
     }
 
@@ -285,8 +325,10 @@ export default function App() {
 
     for (const fn of ops) await fn();
     await refresh();
+    showUndone();
+  }
 
-    // Toast: Undone
+  function showUndone() {
     setStatus('Undone');
     setStatusColor('#2e7d32');
     setTimeout(() => setStatus(''), 2000);
@@ -339,7 +381,7 @@ export default function App() {
 
         <div className="row" style={{ marginLeft: 'auto', maxWidth: 620, alignItems: 'center' }}>
           <label style={{ fontSize: 14 }}>Sort:&nbsp;</label>
-          <select value={sort} onChange={e => setSort(e.target.value)}>
+          <select value={sort} onChange={e => changeSort(e.target.value)}>
             <option value="category">By category</option>
             <option value="alpha">Alphabetical</option>
             <option value="recent">Most recent</option>
@@ -397,46 +439,16 @@ export default function App() {
         </div>
       </form>
 
-      {loading && <p>Loading…</p>}
+      {loading && !items.length && <p>Loading…</p>}
       {error && <p className="error">{error}</p>}
 
-      <ul className="list">
-        {items.map((item) => (
-          <li key={item.id} className={item.isChecked ? 'checked' : ''}>
-            <label>
-              <input
-                type="checkbox"
-                checked={item.isChecked}
-                onChange={() => toggleChecked(item)}
-              />
-              <span className="cat-badge" style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 22,
-                height: 22,
-                borderRadius: 6,
-                marginRight: 8,
-                fontSize: 12,
-                color: '#fff',
-                background: KEY_TO_COLOR[item.category] || '#999'
-              }} aria-label={item.category}>
-                <span className="cat-icon" aria-hidden="true" />
-              </span>
-              <span className="name">{item.name}</span>
-              {item.qty && <span className="meta"> · {item.qty}</span>}
-              {item.note && <span className="meta"> · {item.note}</span>}
-            </label>
-
-            <div className="actions">
-              <button onClick={() => move(item, -1)} aria-label="Move up" disabled={!!sort}>↑</button>
-              <button onClick={() => move(item, +1)} aria-label="Move down" disabled={!!sort}>↓</button>
-              <button onClick={() => openEdit(item)} aria-label="Edit">✎</button>
-              <button onClick={() => remove(item.id)} aria-label="Delete">✕</button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <ItemList
+        items={shownItems}
+        onReorder={onReorder}
+        onToggle={toggleChecked}
+        onEdit={openEdit}
+        onDelete={remove}
+      />
 
       {scanning && (
         <BarcodeScanner onDetected={onBarcodeDetected} onCancel={onCancelScan} />
