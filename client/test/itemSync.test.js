@@ -370,3 +370,31 @@ test('a live delete removes the cached item', async () => {
 
   assert.equal(cached.has('a'), false);
 });
+
+test("move is reapplied over another device's change", async () => {
+  const { sync, server, otherDevice } = setup();
+  otherDevice('a', { qty: '3' });
+  await sync.move('a', 5);
+
+  assert.equal(server.rows.get('a').position, 5);
+  assert.equal(server.rows.get('a').qty, '3');
+});
+
+test('an offline move syncs on reconnect', async () => {
+  const { sync, server } = setup();
+  server.offline = true;
+  await sync.move('a', 5);
+  server.offline = false;
+
+  assert.equal(await sync.replay(), 0);
+  assert.equal(server.rows.get('a').position, 5);
+});
+
+test('moving a deleted item does nothing', async () => {
+  const { sync, server } = setup();
+  server.rows.delete('a');
+  await sync.move('a', 5);
+
+  assert.equal(sync.queueLength(), 0);
+  assert.equal(server.rows.has('a'), false);
+});
