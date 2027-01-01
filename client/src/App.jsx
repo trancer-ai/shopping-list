@@ -1,21 +1,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { getItems, addItem, updateItem, deleteItem, replayQueue, getQueueLength, lookupBarcode } from './api.js';
+import { getItems, addItem, editItem, updateItem, deleteItem, replayQueue, getQueueLength, lookupBarcode } from './api.js';
 import { connectLiveUpdates } from './ws.js';
 import BarcodeScanner from './BarcodeScanner.jsx';
+import ItemDialog from './ItemDialog.jsx';
+import { CATS, DEFAULT_CAT } from './categories.js';
+import { toDraft, changedFields, rebaseDraft } from './itemDraft.js';
 
-const CATS = [
-  { key: 'F&V', color: '#1fc422' },
-  { key: 'Meat', color: '#c20e0e' },
-  { key: 'Deli', color: '#e67074' },
-  { key: 'Bakery', color: '#deb159' },
-  { key: 'General Food', color: '#f0ec0a' },
-  { key: 'Personal', color: '#ca34db' },
-  { key: 'Cleaning', color: '#051ced' },
-  { key: 'Cold Things', color: '#05c3ed' },
-  { key: 'Utilities', color: '#440201ff' },
-];
-
-const DEFAULT_CAT = 'General Food';
 const KEY_TO_COLOR = Object.fromEntries(CATS.map(c => [c.key, c.color]));
 
 // Pick readable text color (black/white) given a hex background
@@ -40,6 +30,7 @@ export default function App() {
   const [form, setForm] = useState({ name: '', qty: '', note: '', category: DEFAULT_CAT });
   const [scanning, setScanning] = useState(false);
   const [scanForm, setScanForm] = useState(null); // null = no confirm dialog open
+  const [editing, setEditing] = useState(null); // null = no edit dialog open
   const [sort, setSort] = useState('category'); // 'category' | 'alpha' | 'recent' | '' (manual)
 
   // status badge
@@ -49,9 +40,9 @@ export default function App() {
   // history for Undo (store last few snapshots)
   const [history, setHistory] = useState([]);
 
-  function pushHistory() {
+  function pushHistory(snapshot = items) {
     // shallow copy items for snapshot
-    setHistory(h => [items.map(i => ({ ...i })), ...h].slice(0, 5));
+    setHistory(h => [snapshot.map(i => ({ ...i })), ...h].slice(0, 5));
   }
 
   async function refresh() {
@@ -152,6 +143,58 @@ export default function App() {
 
   function onCancelConfirm() {
     setScanForm(null);
+  }
+
+  function openEdit(item) {
+    const original = toDraft(item);
+    setEditing({ id: item.id, version: item.version, original, draft: original, message: '', busy: false });
+  }
+
+  async function onSaveEdit(e) {
+    e.preventDefault();
+    const { id, version, original, draft } = editing;
+    if (!draft.name.trim()) return;
+    const patch = changedFields(original, draft);
+    if (!Object.keys(patch).length) {
+      setEditing(null);
+      return;
+    }
+
+    const before = items;
+    // The dialog may be cancelled, or reopened for another item, while saving.
+    const updateDialog = (next) => setEditing(prev => (prev?.id === id ? next : prev));
+    updateDialog({ ...editing, message: '', busy: true });
+    let result;
+    try {
+      result = await editItem(id, patch, version);
+    } catch {
+      updateDialog({ ...editing, message: "Couldn't save. Try again.", busy: false });
+      return;
+    }
+
+    if (result.status === 'conflict') {
+      const current = result.item;
+      // Show their change in the list too, so a later Undo won't revert it.
+      setItems(prev => prev.map(i => (i.id === id ? current : i)));
+      updateDialog({
+        id,
+        version: current.version,
+        original: toDraft(current),
+        draft: rebaseDraft(original, draft, current),
+        message: 'This item was changed on another device. Save again to keep your changes, or cancel.',
+        busy: false
+      });
+      return;
+    }
+    if (result.status === 'deleted') {
+      setItems(prev => prev.filter(i => i.id !== id));
+      // busy stays on: there is nothing left to save to.
+      updateDialog({ ...editing, message: 'This item was deleted on another device.', busy: true });
+      return;
+    }
+    pushHistory(before);
+    updateDialog(null);
+    await refresh();
   }
 
   async function toggleChecked(item) {
@@ -386,6 +429,7 @@ export default function App() {
             <div className="actions">
               <button onClick={() => move(item, -1)} aria-label="Move up" disabled={!!sort}>↑</button>
               <button onClick={() => move(item, +1)} aria-label="Move down" disabled={!!sort}>↓</button>
+              <button onClick={() => openEdit(item)} aria-label="Edit">✎</button>
               <button onClick={() => remove(item.id)} aria-label="Delete">✕</button>
             </div>
           </li>
@@ -397,52 +441,27 @@ export default function App() {
       )}
 
       {scanForm && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,.5)',
-            zIndex: 2000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
-        >
-          <form onSubmit={onConfirmScan} className="card" style={{ background: '#fff', maxWidth: 360, width: '90%' }}>
-            <h2>Confirm item</h2>
-            <div className="row">
-              <input
-                placeholder="Item name"
-                value={scanForm.name}
-                onChange={e => setScanForm({ ...scanForm, name: e.target.value })}
-                required
-              />
-            </div>
-            <div className="row">
-              <input
-                placeholder="Qty (optional)"
-                value={scanForm.qty}
-                onChange={e => setScanForm({ ...scanForm, qty: e.target.value })}
-              />
-              <input
-                placeholder="Note (optional)"
-                value={scanForm.note}
-                onChange={e => setScanForm({ ...scanForm, note: e.target.value })}
-              />
-            </div>
-            <div className="row">
-              <select
-                value={scanForm.category}
-                onChange={e => setScanForm({ ...scanForm, category: e.target.value })}
-                aria-label="Category"
-              >
-                {CATS.map(c => <option key={c.key} value={c.key}>{c.key}</option>)}
-              </select>
-              <button type="submit">Add</button>
-              <button type="button" onClick={onCancelConfirm}>Cancel</button>
-            </div>
-          </form>
-        </div>
+        <ItemDialog
+          title="Confirm item"
+          submitLabel="Add"
+          draft={scanForm}
+          onChange={setScanForm}
+          onSubmit={onConfirmScan}
+          onCancel={onCancelConfirm}
+        />
+      )}
+
+      {editing && (
+        <ItemDialog
+          title="Edit item"
+          submitLabel="Save"
+          draft={editing.draft}
+          onChange={draft => setEditing(prev => ({ ...prev, draft }))}
+          onSubmit={onSaveEdit}
+          onCancel={() => setEditing(null)}
+          message={editing.message}
+          busy={editing.busy}
+        />
       )}
     </div>
   );

@@ -6,7 +6,7 @@ A simple, fast, **offline-capable** shopping list web app with category sorting,
 
 ## ✨ Features
 
-- **Add, update, delete** shopping list items
+- **Add, edit, delete** shopping list items: tap ✎ to change an item's name, quantity, note or category
 - **📷 Barcode scanning**: scan a product with your phone's camera to prefill name, category and pack size before adding (see [Barcode Scanning](#-barcode-scanning) below)
 - **Category tags** (F&V, Meat, Deli, Bakery, etc.) with colour coding
 - Sort by **Category**, **Alphabetical**, **Most Recent**, or **Manual** order
@@ -109,6 +109,7 @@ docker-compose down -v
 - Permanent client-generated IDs: every item gets a UUID and an idempotency key (`operationId`) at creation time, on the client. There's no temporary ID or server-side remapping — replaying a queued operation twice is safe because the server recognizes the repeated `operationId` and returns the original result instead of applying it again.
 - Optimistic concurrency: updates carry the `version` the client last saw. If another client changed the item first, the server rejects the update (HTTP 409) with the current item instead of silently overwriting it.
 - Replay on reconnect: On network recovery, the app replays the queue to the server, then does one reconciling fetch, then resumes listening for live updates over WebSocket.
+- Overlapping changes: when a queued change meets a newer version on the server, only the fields that were changed are reapplied on top of it. Queued changes to an item that has since been deleted are dropped.
 - Live updates: connected clients receive other clients' changes over WebSocket without needing to refresh.
 - Refresh policy: The list refreshes automatically only when the queue is fully flushed to prevent items from “disappearing/reappearing” during sync.
 - Status & manual sync: The UI shows sync status (e.g., Online (Synchronized) or Sync Pending) and includes a Sync button to trigger replay.
