@@ -21,7 +21,7 @@
 ## How it works
 - Each skin is a folder, `client/public/skins/<name>/`, holding `skin.css`, `skin.json` (app title, browser bar colour) and any artwork. Everything in the folder is kept offline.
 - Classic is the exception: it is the app's built-in look, with no folder, so the fallback can't break.
-- `styles.css` takes every colour, corner, shadow and font from named values. Its defaults are the classic look. A skin overrides those values and may add its own rules.
+- `styles.css` takes every colour, corner, shadow and font from named values. Its defaults are the classic look. A skin overrides those values and adds nothing else. Everything structural (banner, toolbar, rows) is in `client/src/skinLayout.css`, shared by all skins, and a test enforces this. The guide is `docs/skins.md`.
 - Colours now written inside components (popup, status message, badges, Add button) move to the same named values. Category badges get one value per category.
 - The server reads `SKIN` at startup and puts the skin's stylesheet, title and bar colour into the page before sending it, so there is no flash of the old look.
 - The server also puts the skin into the service worker, so changing skins refreshes each phone's offline copy, including the artwork.

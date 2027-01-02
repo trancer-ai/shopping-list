@@ -14,7 +14,7 @@ function publicDir(files) {
   return dir;
 }
 const party = { 'skin.css': '', 'skin.json': '{"title":"Party","themeColor":"#ff0000"}', 'hero.jpg': '', '.DS_Store': '' };
-const html = '<head><meta name="theme-color" content="#ffffff" /><title>Shopping List</title><link rel="stylesheet" href="/assets/a.css"></head>';
+const html = '<html lang="en"><head><meta name="theme-color" content="#ffffff" /><title>Shopping List</title><link rel="stylesheet" href="/assets/a.css"></head>';
 const worker = "const SKIN = /* __SKIN__ */ { name: 'classic', files: [] };\nrest";
 
 function load(dir, name) {
@@ -56,9 +56,9 @@ test('an unknown or broken skin falls back to classic with a warning', () => {
   }
 });
 
-test('the page gets the title, bar colour and, last, the stylesheet', () => {
+test('the page gets the skin name, title, bar colour and, last, the stylesheet', () => {
   const page = skinPage(html, { name: 'party', title: 'Party', themeColor: '#ff0000', files: [] });
-  assert.equal(page, '<head><meta name="theme-color" content="#ff0000" /><title>Party</title><link rel="stylesheet" href="/assets/a.css"><link rel="stylesheet" href="/skins/party/skin.css"></head>');
+  assert.equal(page, '<html data-skin="party" lang="en"><head><meta name="theme-color" content="#ff0000" /><title>Party</title><link rel="stylesheet" href="/assets/a.css"><link rel="stylesheet" href="/skins/party/skin.css"></head>');
 });
 
 test('special characters in a title are shown as typed', () => {

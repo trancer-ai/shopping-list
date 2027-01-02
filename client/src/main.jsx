@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './styles.css'
+import './skinLayout.css'
 
 // replay queued writes on load and when back online
 import { replayQueue } from './api'

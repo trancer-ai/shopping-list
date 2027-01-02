@@ -28,6 +28,7 @@ const escapeHtml = (text) =>
 export function skinPage(html, skin) {
   if (!skin) return html;
   return html
+    .replace('<html', () => `<html data-skin="${skin.name}"`)
     .replace(/<title>.*?<\/title>/, () => `<title>${escapeHtml(skin.title)}</title>`)
     .replace(/(<meta name="theme-color" content=")[^"]*/, (_, start) => start + escapeHtml(skin.themeColor))
     .replace('</head>', () => `<link rel="stylesheet" href="/skins/${skin.name}/skin.css"></head>`);

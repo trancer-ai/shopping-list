@@ -34,6 +34,8 @@ shopping-list/
 │  │  ├─ App.jsx            # UI, local state, undo/history
 │  │  ├─ ItemList.jsx       # The list and drag to reorder (@hello-pangea/dnd)
 │  │  ├─ itemOrder.js       # Sorting and manual order
+│  │  ├─ styles.css         # The classic look and its named values
+│  │  ├─ skinLayout.css     # The layout all other skins share
 │  │  ├─ BarcodeScanner.jsx # Camera barcode decoding (@zxing/browser)
 │  │  ├─ api.js             # HTTP client, offline queue, idempotency keys
 │  │  ├─ ws.js               # WebSocket client for live updates
@@ -49,12 +51,15 @@ shopping-list/
 │  │  ├─ services/         # Business logic: idempotency, version conflicts, barcode lookup
 │  │  ├─ integrations/     # External API wrappers (Open Food Facts)
 │  │  ├─ realtime/         # WebSocket broadcaster
-│  │  └─ routes/           # Express routes
+│  │  ├─ routes/           # Express routes
+│  │  └─ skins.js          # Applies the chosen skin to the page and service worker
 │  ├─ scripts/             # One-time scripts (e.g. SQLite → Postgres migration)
 │  ├─ server.js            # Entrypoint: wires everything together
 │  ├─ package.json
 │  └─ .env.example
 │
+├─ docs/skins.md           # How to create a skin
+├─ AGENTS.md               # Guidance for AI agents
 ├─ docker-compose.yml      # Multi-container stack (app + Postgres)
 ├─ Dockerfile              # Build container for deployment (client + server in one image)
 ├─ .github/workflows/      # Optional GitHub Actions CI/CD
@@ -157,10 +162,14 @@ The server's `SKIN` setting chooses the look for everyone. There is no picker in
 
 **To switch:** change `SKIN` on the `shoppinglist` container and redeploy it. Each phone changes the next time the app is opened with a signal. If the name is misspelt, the app uses `classic` and says so in the container's log.
 
-**To add a skin:** create `client/public/skins/<name>/` (lowercase letters, numbers and dashes) with:
-- `skin.json`: the app's `title` and the browser bar's `themeColor`
-- `skin.css`: new values for the names at the top of `client/src/styles.css`, plus any extra rules
-- any pictures, kept small, because everything in the folder is stored on each phone for offline use
+**How it works**
+- At startup the server reads `SKIN` and adds that skin's stylesheet, title and browser bar colour to the page, so there is no flash of another look.
+- Each skin is a folder in `client/public/skins/` holding its values (colours, corners, shadows, font) and its pictures, but no layout. For example, K-Pop's banner picture is `client/public/skins/kpop/hero.jpg`, and its `--banner-art` value points to it.
+- All skins share one layout, `client/src/skinLayout.css`, so they stay consistent. `classic` is built in and has no folder.
+- Phones store the chosen skin, artwork included, so it works offline. Changing `SKIN` refreshes that copy.
+- Tests check every skin for missing values, hard-to-read text, similar category colours, oversized files and links to other sites.
+
+**To add a skin:** follow [docs/skins.md](docs/skins.md). It covers the rules, the steps and what to check. If you use an AI agent, put the palette file in `design/` and ask for a new skin. [AGENTS.md](AGENTS.md) points the agent to the guide.
 
 ---
 

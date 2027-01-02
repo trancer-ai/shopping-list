@@ -1,20 +1,59 @@
-/* K-Pop Shoppers. Made from design/kpop_shopping_club_phoebe_hero.html.
-   Text colours are darker than that palette's so they stay easy to read. */
+/* K-Pop Shoppers. Made from the palette kpop_shopping_club_phoebe_hero.html.
+   Text colours are darker than that palette's so they stay easy to read.
+   Values only: the layout is shared (client/src/skinLayout.css). See docs/skins.md. */
 :root {
+  /* Page and text */
   --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --page: #FFF7FC;
+  --backdrop:
+    radial-gradient(ellipse at 10% 0%, rgba(167,123,255,.22), transparent 45%) no-repeat 0 0 / 100% 900px,
+    radial-gradient(ellipse at 95% 30%, rgba(255,85,165,.14), transparent 45%) no-repeat 0 0 / 100% 900px;
   --text: #38264A;
   --muted: #6B5980;
-  --qty: #0B6E80;
+  --error: #B4124B;
+  --focus: #9333EA;
+
+  /* Banner */
+  --banner-art: url(/skins/kpop/hero.jpg);
+  --banner-position: 50% 12%;
+  --banner-position-wide: 50% 22%;
+  --banner-shade: linear-gradient(90deg, rgba(24,10,62,.86), rgba(42,13,87,.42) 55%, rgba(42,13,87,.05));
+  --banner-base: #20104B;
+  --banner-shadow: 0 8px 24px rgba(121,69,173,.22);
+  --banner-text-shadow: rgba(20,5,50,.85);
+  --on-banner: #FFFFFF;
+  --progress: linear-gradient(90deg, #FF55A5, #A77BFF, #63DFF2);
+  --progress-track: rgba(255,255,255,.35);
+
+  /* Cards, fields and the popup */
   --surface: #FFFDFE;
+  --card-line: #E9D5F3;
+  --field: #FFFFFF;
+  --placeholder: #7A6889;
   --line: #D9BFE8;
+  --overlay: rgba(36,14,66,.58);
+
+  /* Buttons: main, then the quieter ones */
   --button: linear-gradient(100deg, #D91C78, #9333EA);
+  --on-button: #FFFFFF;
+  --soft: #FFFFFF;
   --soft-text: #6A42B0;
   --danger: #C2255C;
-  --error: #B4124B;
+
+  /* Rows */
+  --row: #FFF0F8;
+  --qty: #0B6E80;
+  --ticked: #7A6889;
+  --box: #FFFFFF;
+  --box-line: #9C86AE;
+  --tick: #B7E878;
+  --tick-line: #8FC64A;
+  --on-tick: #38264A;
   --swipe: #7955B8;
   --swipe-full: linear-gradient(100deg, #9333EA, #D91C78);
-  --overlay: rgba(36,14,66,.58);
+  --on-swipe: #FFFFFF;
+
+  /* Corners and shadows */
   --card-radius: 18px;
   --row-radius: 14px;
   --button-radius: 13px;
@@ -22,6 +61,8 @@
   --card-shadow: 0 4px 16px rgba(121,69,173,.10);
   --row-shadow: none;
 }
+
+/* Category badges */
 [data-cat="F&V"] { --cat: #B7E878; }
 [data-cat="Meat"] { --cat: #FF7894; }
 [data-cat="Deli"] { --cat: #FFB38A; }
@@ -31,79 +72,3 @@
 [data-cat="Cleaning"] { --cat: #7C9BFF; }
 [data-cat="Cold Things"] { --cat: #63DFF2; }
 [data-cat="Utilities"] { --cat: #806D91; }
-
-body {
-  min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 10% 0%, rgba(167,123,255,.22), transparent 45%) no-repeat 0 0 / 100% 900px,
-    radial-gradient(ellipse at 95% 30%, rgba(255,85,165,.14), transparent 45%) no-repeat 0 0 / 100% 900px,
-    var(--page);
-}
-
-.banner {
-  box-sizing: border-box;
-  width: 100%;
-  height: 168px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  color: #fff;
-  border-radius: var(--card-radius);
-  background: linear-gradient(90deg, rgba(24,10,62,.86), rgba(42,13,87,.42) 55%, rgba(42,13,87,.05)), url(hero.jpg) 50% 12% / cover #20104b;
-  box-shadow: 0 8px 24px rgba(121,69,173,.22);
-}
-.banner h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 2px 10px rgba(20,5,50,.8); }
-.banner p { margin: 3px 0 0; font-size: 14px; font-weight: 600; text-shadow: 0 1px 8px rgba(20,5,50,.9); }
-.progress { display: block; height: 7px; margin-top: 11px; overflow: hidden; border-radius: 9px; background: rgba(255,255,255,.35); }
-.progress i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #FF55A5, #A77BFF, #63DFF2); transition: width .3s; }
-@media (min-width: 600px) {
-  .banner { height: 230px; padding: 22px; background-position: 0 0, 50% 22%; }
-  .banner h1 { font-size: 38px; }
-}
-
-.toolbar { width: 100%; max-width: none; margin: 0; gap: 7px; }
-.toolbar label { color: var(--muted); }
-/* Lets the buttons share the first line with the sort menu */
-.toolbar .actions { display: contents; }
-.toolbar .actions button { padding: 8px 10px; }
-
-input, select, textarea { color: var(--text); background: var(--field); }
-input::placeholder { color: #7A6889; opacity: 1; }
-button { font-weight: 600; }
-.card { border: 1px solid #E9D5F3; }
-.card button { font-weight: 800; }
-.add-button { background: var(--button); color: var(--on-button); padding: 8px 22px; }
-.actions button, .secondary { background: #fff; }
-.secondary { color: var(--soft-text); border: 1px solid var(--line); }
-.card select { flex: 1; }
-.dialog { box-sizing: border-box; padding: 18px; }
-.dialog h2 { margin-top: 6px; font-weight: 900; letter-spacing: -.03em; }
-:focus-visible { outline: 3px solid #9333EA; outline-offset: 2px; }
-
-/* The box and badge sit in their own column, so long names wrap beside them */
-.row-content { background: #FFF0F8; border: 1px solid #E9D5F3; }
-.list li label { position: relative; flex: 1; padding: 6px 0 6px 64px; line-height: 1.35; cursor: pointer; }
-.list li input[type="checkbox"], .list li .cat-badge { position: absolute; top: 50%; margin: -11px 0 0; }
-.list li .cat-badge { left: 32px; }
-.qty { font-weight: 700; }
-.list li input[type="checkbox"] {
-  appearance: none;
-  -webkit-appearance: none;
-  box-sizing: border-box;
-  left: 0;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1.5px solid #9C86AE;
-  border-radius: 7px;
-  background: #fff;
-}
-.list li input[type="checkbox"]:checked { background: #B7E878; border-color: #8FC64A; }
-.list li input[type="checkbox"]:checked::after { content: "✓"; color: #38264A; font-size: 14px; font-weight: 900; }
-/* Fade only the badge, so ticked names stay readable */
-.list li.checked { opacity: 1; text-decoration: none; }
-.list li.checked .name { color: #7A6889; text-decoration: line-through; }
-.list li.checked .cat-badge { opacity: .5; }

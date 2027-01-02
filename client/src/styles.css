@@ -1,4 +1,5 @@
-/* The classic look. A skin (public/skins/<name>/skin.css) overrides these values. */
+/* The classic look. A skin (public/skins/<name>/skin.css) overrides these values,
+   and skinLayout.css adds the layout that skins share. See docs/skins.md. */
 :root {
   --font: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
   --page: #f6f7f9;
