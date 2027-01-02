@@ -493,3 +493,54 @@ test('a change is sent when the signal returns during a failing attempt', async 
   assert.equal(await onReconnect, 0);
   assert.equal(server.rows.get('a').isChecked, true);
 });
+
+test('a list requested before a delete or add was accepted does not undo it on screen', async () => {
+  const { sync, server } = setup();
+  const BREAD = { ...YOGURT, id: 'c', name: 'Bread' };
+  const late = [YOGURT, MILK]; // what the server answers before either arrives
+  const recent = sync.watchAccepted();
+  await sync.remove('a');
+  await sync.create({ id: 'c', operationId: 'op-c', name: 'Bread', category: BREAD.category }, BREAD);
+  await sync.replay();
+  assert.equal(sync.queueLength(), 0);
+  assert.deepEqual([...server.rows.keys()], ['b', 'c']);
+
+  assert.deepEqual(recent.merge(late).map((i) => i.name), ['Milk', 'Bread']);
+  assert.deepEqual(recent.merge([MILK, BREAD]).map((i) => i.name), ['Milk', 'Bread']);
+  recent.stop();
+});
+
+test("another device's delete or add also survives a list that was already on its way", async () => {
+  const { sync } = setup();
+  const recent = sync.watchAccepted();
+  await sync.receiveDeleted('a');
+  await sync.receive({ ...YOGURT, id: 'd', name: 'Eggs' });
+  await sync.receive({ ...YOGURT, id: 'e', name: 'Jam' });
+  await sync.receiveDeleted('e');
+
+  assert.deepEqual(recent.merge([YOGURT, MILK]).map((i) => i.name), ['Milk', 'Eggs']);
+  recent.stop();
+});
+
+test('changes from before the list was requested are left to the list', async () => {
+  const { sync } = setup();
+  await sync.receiveDeleted('a');
+  const recent = sync.watchAccepted();
+  assert.deepEqual(recent.merge([YOGURT, MILK]), [YOGURT, MILK]);
+  recent.stop();
+});
+
+test('a list requested before a tick or edit was accepted does not undo it on screen', async () => {
+  const { sync } = setup();
+  const recent = sync.watchAccepted();
+  await sync.apply('a', { isChecked: true });
+  await sync.replay();
+  await sync.update('b', { qty: '2' }, 1);
+
+  const shown = recent.merge([YOGURT, MILK]);
+  assert.equal(shown[0].isChecked, true);
+  assert.equal(shown[1].qty, '2');
+  // A list with someone's even newer change wins
+  assert.equal(recent.merge([{ ...YOGURT, name: 'Skyr', version: 9 }])[0].name, 'Skyr');
+  recent.stop();
+});

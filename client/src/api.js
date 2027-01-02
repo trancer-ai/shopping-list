@@ -27,23 +27,20 @@ export async function getSavedItems(sort = 'category') {
 }
 
 export async function getItems(listId = 'default', sort = 'category') {
-  const params = new URLSearchParams({ sort });
-  const before = new Map((await cacheGetAllItems()).map((i) => [i.id, i.version]));
-  let fetched;
+  const recent = sync.watchAccepted();
   try {
-    fetched = await http('GET', `/api/lists/${encodeURIComponent(listId)}/items?${params}`);
+    const params = new URLSearchParams({ sort });
+    const fetched = await http('GET', `/api/lists/${encodeURIComponent(listId)}/items?${params}`);
+    // Worked out again after saving, because more changes can be accepted meanwhile.
+    const newest = () => sync.withQueued(recent.merge(fetched));
+    await cacheReplaceAllItems(newest());
+    if (sync.queueLength()) sync.replay().catch(() => {}); // the server is reachable
+    return sortItems(newest(), sort);
   } catch {
     return getSavedItems(sort);
+  } finally {
+    recent.stop();
   }
-  // An item saved here while the list was on its way is newer than the list's copy.
-  const saved = new Map((await cacheGetAllItems()).map((i) => [i.id, i]));
-  const items = fetched.map((item) => {
-    const mine = saved.get(item.id);
-    return mine?.version > item.version && mine.version !== before.get(item.id) ? mine : item;
-  });
-  await cacheReplaceAllItems(sync.withQueued(items));
-  if (sync.queueLength()) sync.replay().catch(() => {}); // the server is reachable
-  return sortItems(sync.withQueued(items), sort);
 }
 
 export async function lookupBarcode(barcode) {
