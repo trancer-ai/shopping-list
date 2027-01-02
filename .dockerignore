@@ -1,0 +1,7 @@
+# Keep local installs, builds, secrets and data out of the image
+.git
+**/node_modules
+**/dist
+**/.env
+server/data
+server/public

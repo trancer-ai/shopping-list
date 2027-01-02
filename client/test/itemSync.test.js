@@ -261,6 +261,7 @@ test('deleting an unsynced item does not bring it back', async () => {
   await addEggs();
   server.offline = false;
   await sync.remove('c');
+  await sync.replay();
 
   assert.equal(server.rows.has('c'), false);
   assert.equal(sync.queueLength(), 0);
@@ -270,6 +271,7 @@ test('an add whose response was lost does not strand later edits', async () => {
   const { sync, server, addEggs } = setup();
   server.loseResponses = true;
   await addEggs();
+  await sync.replay();
   server.loseResponses = false;
   server.now += 6 * 60 * 1000; // the server has forgotten the operationId
 
@@ -290,16 +292,16 @@ test('a queued job in the old format without a body does not stop syncing', asyn
   assert.equal(server.rows.get('a').qty, '2');
 });
 
-test('replay stops at the first network failure', async () => {
-  const { sync, server } = setup();
+test('replay stops after the first requests that get no answer', async () => {
+  const many = Array.from({ length: 20 }, (_, i) => ({ ...YOGURT, id: `item-${i}` }));
+  const { sync, server } = setup(many);
   server.offline = true;
-  await sync.update('a', { qty: '2' }, 1);
-  await sync.update('b', { qty: '5' }, 1);
+  for (const { id } of many) await sync.update(id, { qty: '2' }, 1);
   server.offline = false;
   server.intercept = () => { throw new TypeError('Failed to fetch'); };
 
-  assert.equal(await sync.replay(), 2);
-  assert.equal(server.calls.length, 1);
+  assert.equal(await sync.replay(), 20);
+  assert.ok(server.calls.length <= 6, `${server.calls.length} requests`);
 });
 
 for (const [name, change] of [
@@ -320,6 +322,7 @@ for (const [name, change] of [
     server.intercept = null;
     release();
     await pending;
+    await sync.replay();
     assert.equal(sync.queueLength(), 0);
   });
 }
@@ -375,6 +378,7 @@ test("a move is reapplied over another device's change", async () => {
   const { sync, server, otherDevice } = setup();
   otherDevice('a', { qty: '3' });
   await sync.apply('a', { position: 5 });
+  await sync.replay();
 
   assert.equal(server.rows.get('a').position, 5);
   assert.equal(server.rows.get('a').qty, '3');
@@ -394,6 +398,7 @@ test('moving a deleted item does nothing', async () => {
   const { sync, server } = setup();
   server.rows.delete('a');
   await sync.apply('a', { position: 5 });
+  await sync.replay();
 
   assert.equal(sync.queueLength(), 0);
   assert.equal(server.rows.has('a'), false);
@@ -403,6 +408,7 @@ test("a tick is reapplied over another device's reorder", async () => {
   const { sync, server, otherDevice } = setup();
   otherDevice('a', { position: 4 });
   await sync.apply('a', { isChecked: true });
+  await sync.replay();
 
   assert.equal(server.rows.get('a').isChecked, true);
   assert.equal(server.rows.get('a').position, 4);
@@ -416,4 +422,74 @@ test('moving an item already deleted here does not bring back a blank row', asyn
 
   assert.equal(cached.has('a'), false);
   assert.equal(sync.queueLength(), 1);
+});
+
+test('a tick is stored at once and sent in the background', async () => {
+  const { sync, server, cached } = setup();
+  let release;
+  server.intercept = () => new Promise((r) => { release = r; });
+  await sync.apply('a', { isChecked: true }); // must not wait for the server
+
+  assert.equal(cached.get('a').isChecked, true);
+  assert.equal(sync.queueLength(), 1);
+  server.intercept = null;
+  await new Promise((r) => setTimeout(r, 5));
+  release();
+  assert.equal(await sync.replay(), 0);
+  assert.equal(server.rows.get('a').isChecked, true);
+});
+
+test('a new item is sent once, without checking for it first', async () => {
+  const { sync, server, addEggs } = setup();
+  await addEggs();
+  await sync.replay();
+
+  assert.deepEqual(server.calls.map((c) => c.method), ['POST']);
+});
+
+test('items added together reach the server in order', async () => {
+  const { sync, server } = setup([]);
+  server.offline = true;
+  for (const id of ['x', 'y', 'z']) {
+    await sync.create({ id, operationId: `add-${id}`, name: id }, { ...YOGURT, id, name: id });
+  }
+  server.offline = false;
+  server.intercept = ({ body }) => body.id === 'x' && new Promise((r) => setTimeout(r, 10));
+  await sync.replay();
+
+  assert.deepEqual([...server.rows.keys()], ['x', 'y', 'z']);
+});
+
+test('a stalled request gives up and the change stays queued', async () => {
+  const stalled = (path, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(new Error('aborted')));
+  });
+  const http = createHttp(stalled, { timeoutMs: 5 });
+
+  await assert.rejects(http('GET', '/api/items'), (err) => err.unreachable === true);
+});
+
+test('a list from the server keeps changes that are still waiting', async () => {
+  const { sync, server, addEggs } = setup();
+  server.offline = true;
+  await addEggs();
+  await sync.apply('a', { isChecked: true });
+  await sync.remove('b');
+  const shown = sync.withQueued([YOGURT, MILK]);
+
+  assert.deepEqual(shown.map((i) => [i.name, i.isChecked]), [['Yogurt', true], ['Eggs', false]]);
+});
+
+test('a change is sent when the signal returns during a failing attempt', async () => {
+  const { sync, server } = setup();
+  let fail;
+  server.intercept = () => new Promise((_, reject) => { fail = () => reject(new TypeError('Failed to fetch')); });
+  await sync.apply('a', { isChecked: true });
+  await new Promise((r) => setTimeout(r, 5));
+  const onReconnect = sync.replay();
+  server.intercept = null;
+  fail();
+
+  assert.equal(await onReconnect, 0);
+  assert.equal(server.rows.get('a').isChecked, true);
 });

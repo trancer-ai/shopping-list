@@ -1,15 +1,13 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { stamp } from './stampServiceWorker.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-// Vite copies public/sw.js verbatim, so it never goes through the JS
-// transform pipeline. This stamps a per-build version into the copied
-// file's __BUILD_ID__ placeholder after the build, so the service worker's
-// cache name changes on every deploy and the browser picks up the update.
+// Vite copies public/sw.js verbatim, so fill in its placeholders after the build.
 function stampServiceWorker() {
   return {
     name: 'stamp-service-worker',
@@ -17,7 +15,8 @@ function stampServiceWorker() {
       const outDir = resolve(__dirname, 'dist')
       const swPath = resolve(outDir, 'sw.js')
       const contents = readFileSync(swPath, 'utf8')
-      writeFileSync(swPath, contents.replaceAll('__BUILD_ID__', String(Date.now())))
+      const files = readdirSync(resolve(outDir, 'assets')).map((f) => `/assets/${f}`)
+      writeFileSync(swPath, stamp(contents, String(Date.now()), files))
     }
   }
 }
