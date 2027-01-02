@@ -3,6 +3,7 @@ name: Build & Publish to GHCR
 on:
   push:
     branches: [ main ]         # change if your default branch is different
+  pull_request:                # test and trial build only, nothing is published
   workflow_dispatch:           # allows manual “Run workflow” from the Actions tab
 
 permissions:
@@ -20,7 +21,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Test
+        run: |
+          npm --prefix server ci --omit=dev
+          npm --prefix client ci
+          npm --prefix client test
+          cd server && node --test
+
       - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -46,7 +60,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
+          push: ${{ github.event_name != 'pull_request' }}
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

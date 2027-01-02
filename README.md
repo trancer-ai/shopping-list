@@ -11,7 +11,7 @@ A simple, fast, **offline-capable** shopping list web app with category sorting,
 - **Category tags** (F&V, Meat, Deli, Bakery, etc.) with colour coding
 - Sort by **Category**, **Alphabetical**, **Most Recent**, or **Manual** order; each device remembers its choice
 - **Drag to reorder**: hold an item and drag it on a phone, or click and drag with a mouse. This switches to Manual, which is one order shared by everyone
-- **Offline mode** (PWA + local IndexedDB cache)
+- **Offline mode**: once opened online, the app also opens without a signal (PWA + local IndexedDB cache)
 - Robust sync with queued POST/PATCH/DELETE and safe replay
 - **Live updates**: other connected devices see your changes instantly over WebSocket, no refresh needed
 - Manual sync button with status indicators (e.g., Sync Pending)
@@ -65,7 +65,7 @@ shopping-list/
 ## 🖥 Local Development
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) v18+ (LTS recommended)
+- [Node.js](https://nodejs.org/) v22.12+ (v24 LTS recommended)
 - [npm](https://www.npmjs.com/) v8+
 - [Docker](https://www.docker.com/) *(optional for containerized dev)*
 
