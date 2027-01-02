@@ -121,8 +121,8 @@ select {
   background: var(--field);
 }
 
-/* Toolbar: sort on the left, a raised scan button in the centre, sync and
-   cleanup on the right. Shared by every skin */
+/* Toolbar: five even places with a raised scan button in the centre.
+   Shared by every skin */
 .toolbar {
   position: relative;
   box-sizing: border-box;
@@ -130,7 +130,7 @@ select {
   margin-top: 12px; /* room for the raised button */
   padding: 6px;
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: end;
   border-radius: var(--card-radius);
   background: var(--surface);
@@ -153,6 +153,8 @@ select {
   color: var(--soft-text);
 }
 .tool-label { display: inline-flex; align-items: center; gap: 3px; font: 600 12px/1.3 var(--font); white-space: nowrap; }
+/* The longest sort name needs the arrow's space on the narrowest phones */
+@media (max-width: 359px) { .tool-label svg { display: none; } }
 .tool.quiet { color: var(--muted); }
 .tool:disabled { opacity: .5; cursor: default; }
 .icon { flex: none; }
@@ -206,6 +208,7 @@ select {
 }
 .cleanup-menu button + button { margin-top: 4px; }
 .toolbar .cleanup-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) { background: var(--page); }
+.cleanup-title { font: 600 15px var(--font); }
 .cleanup-count { min-width: 24px; padding: 1px 7px; box-sizing: border-box; border-radius: 99px; background: var(--page); color: var(--text); font-size: 13px; text-align: center; }
 .cleanup-detail { grid-column: 1 / -1; color: var(--muted); font-size: 13px; font-weight: 400; }
 .toolbar .cleanup-menu button[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; }
