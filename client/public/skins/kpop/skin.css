@@ -4,6 +4,7 @@
 :root {
   /* Page and text */
   --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --title-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --page: #FFF7FC;
   --backdrop:
     radial-gradient(ellipse at 10% 0%, rgba(167,123,255,.22), transparent 45%) no-repeat 0 0 / 100% 900px,
@@ -17,6 +18,7 @@
   --banner-art: url(/skins/kpop/hero.jpg);
   --banner-position: 50% 12%;
   --banner-position-wide: 50% 22%;
+  --banner-size: cover;
   --banner-shade: linear-gradient(90deg, rgba(24,10,62,.86), rgba(42,13,87,.42) 55%, rgba(42,13,87,.05));
   --banner-base: #20104B;
   --banner-shadow: 0 8px 24px rgba(121,69,173,.22);
