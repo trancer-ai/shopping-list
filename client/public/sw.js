@@ -2,6 +2,7 @@
 // Vite copies this file as is, then vite.config.js fills in the build ID and
 // the list of built JS/CSS files.
 const CACHE = 'shopping-list-__BUILD_ID__';
+const PAGE_WAIT_MS = 2000;
 const APP_FILES = ['/', '/manifest.webmanifest', /* __BUILD_FILES__ */];
 
 self.addEventListener('install', (event) => {
@@ -29,8 +30,16 @@ self.addEventListener('fetch', (event) => {
 
   // Use the newest page when online. It isn't stored here: a newer page needs
   // newer files, so the offline copy only changes as a complete set on install.
+  // On a weak signal, don't wait long before opening the stored app.
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match('/')));
+    const network = fetch(event.request);
+    const stored = () => caches.match('/');
+    const giveUp = new Promise((resolve) => setTimeout(resolve, PAGE_WAIT_MS));
+    event.respondWith(
+      Promise.race([network, giveUp.then(stored)])
+        .then((res) => res || network) // nothing stored yet
+        .catch(stored)
+    );
     return;
   }
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { getItems, addItem, editItem, updateItem, deleteItem, replayQueue, getQueueLength, lookupBarcode, cacheLiveUpdate } from './api.js';
+import { getItems, getSavedItems, withQueued, addItem, editItem, updateItem, deleteItem, replayQueue, getQueueLength, lookupBarcode, cacheLiveUpdate } from './api.js';
 import { connectLiveUpdates } from './ws.js';
 import BarcodeScanner from './BarcodeScanner.jsx';
 import ItemDialog from './ItemDialog.jsx';
@@ -64,8 +64,9 @@ export default function App() {
   async function refresh() {
     try {
       setLoading(true);
-      const data = await getItems('default', sort);
-      setItems(data);
+      // Show what's saved on this device straight away, then the server's list.
+      setItems(await getSavedItems());
+      setItems(await getItems());
       setError('');
     } catch (e) {
       setError(e.message || 'Failed to load items');
@@ -115,28 +116,41 @@ export default function App() {
     const disconnect = connectLiveUpdates((msg) => {
       cacheLiveUpdate(msg).catch(() => {});
       if (msg.type === 'item.created' || msg.type === 'item.updated') {
+        const item = withQueued([msg.item]).find((i) => i.id === msg.item.id);
+        if (!item) return; // deleted here, still to be sent
         setItems((prev) => {
-          const idx = prev.findIndex((i) => i.id === msg.item.id);
-          if (idx === -1) return [...prev, msg.item];
-          if (prev[idx].version > msg.item.version) return prev; // arrived late
+          const idx = prev.findIndex((i) => i.id === item.id);
+          if (idx === -1) return [...prev, item];
+          if (prev[idx].version > item.version) return prev; // arrived late
           const next = prev.slice();
-          next[idx] = msg.item;
+          next[idx] = item;
           return next;
         });
       } else if (msg.type === 'item.deleted') {
         setItems((prev) => prev.filter((i) => i.id !== msg.id));
       }
-    });
-    return disconnect;
+    }, catchUp);
+    // Phones pause the app in the background, so catch up when it's reopened.
+    const onVisible = () => { if (document.visibilityState === 'visible') catchUp(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      disconnect();
+    };
   }, []);
+
+  async function catchUp() {
+    await replayQueue().catch(() => {});
+    await refresh();
+  }
 
   async function onAdd(e) {
     e.preventDefault();
     if (!form.name.trim()) return;
     pushHistory();
     await addItem({ ...form, listId: 'default' });
-    await refresh();
     setForm({ name: '', qty: '', note: '', category: DEFAULT_CAT });
+    await refresh();
   }
 
   async function onBarcodeDetected(code) {
@@ -155,8 +169,8 @@ export default function App() {
     if (!scanForm.name.trim()) return;
     pushHistory();
     await addItem({ ...scanForm, listId: 'default' });
-    await refresh();
     setScanForm(null);
+    await refresh();
   }
 
   function onCancelConfirm() {

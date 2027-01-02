@@ -14,7 +14,7 @@ function startWorker({ files, network }) {
   const pathOf = (r) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).pathname;
   const cache = { addAll: async (reqs) => { for (const r of reqs) cached.set(pathOf(r), `cached ${pathOf(r)}`); } };
   vm.runInNewContext(stamp(source, 'build-1', files), {
-    URL, Promise,
+    URL, Promise, setTimeout: (f) => setTimeout(f, 5),
     Request: class { constructor(path) { this.url = ORIGIN + path; } },
     fetch: network,
     caches: { open: async () => cache, keys: async () => [], match: async (r) => cached.get(pathOf(r)) },
@@ -53,4 +53,11 @@ test('a newer page is used online but never mixed into the older offline copy', 
 test('API requests are left to the app', async () => {
   const worker = startWorker({ files, network: offline });
   assert.equal(worker.get('/api/lists/default/items'), undefined);
+});
+
+test('the saved app opens when the network stalls', async () => {
+  const worker = startWorker({ files, network: () => new Promise(() => {}) });
+  await worker.install();
+
+  assert.equal(await worker.get('/', 'navigate'), 'cached /');
 });

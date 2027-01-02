@@ -21,15 +21,29 @@ const sync = createItemSync({
 
 // ------------- Public API -------------
 
+// The list as last saved on this device, including changes still to be sent.
+export async function getSavedItems(sort = 'category') {
+  return sortItems(sync.withQueued(await cacheGetAllItems()), sort);
+}
+
 export async function getItems(listId = 'default', sort = 'category') {
   const params = new URLSearchParams({ sort });
+  const before = new Map((await cacheGetAllItems()).map((i) => [i.id, i.version]));
+  let fetched;
   try {
-    const data = await http('GET', `/api/lists/${encodeURIComponent(listId)}/items?${params}`);
-    await cacheReplaceAllItems(data);
-    return data;
+    fetched = await http('GET', `/api/lists/${encodeURIComponent(listId)}/items?${params}`);
   } catch {
-    return sortItems(await cacheGetAllItems(), sort);
+    return getSavedItems(sort);
   }
+  // An item saved here while the list was on its way is newer than the list's copy.
+  const saved = new Map((await cacheGetAllItems()).map((i) => [i.id, i]));
+  const items = fetched.map((item) => {
+    const mine = saved.get(item.id);
+    return mine?.version > item.version && mine.version !== before.get(item.id) ? mine : item;
+  });
+  await cacheReplaceAllItems(sync.withQueued(items));
+  if (sync.queueLength()) sync.replay().catch(() => {}); // the server is reachable
+  return sortItems(sync.withQueued(items), sort);
 }
 
 export async function lookupBarcode(barcode) {
@@ -76,6 +90,8 @@ export async function deleteItem(id) {
 
 export const getQueueLength = () => sync.queueLength();
 export const replayQueue = () => sync.replay();
+
+export const withQueued = (items) => sync.withQueued(items);
 
 // Keep the offline cache in step with a live update from the server.
 export async function cacheLiveUpdate(msg) {

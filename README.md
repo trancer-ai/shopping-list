@@ -108,7 +108,8 @@ docker-compose down -v
 
 ## 🔄 Offline & Sync
 
-- Queueing: When offline, write operations (add/update/delete) are queued locally and applied to the IndexedDB cache for instant UI feedback.
+- Saved first, sent second: adds, ticks, moves and deletes are stored on the device and shown at once, then sent in the background. Edits from the popup wait up to 8 seconds for the server, so they can report a conflict, and are then queued.
+- Weak signal: the app opens from its stored copy if the page takes more than 2 seconds, shows the saved list first, and retries waiting changes when it reconnects or is brought back to the front.
 - Permanent client-generated IDs: every item gets a UUID and an idempotency key (`operationId`) at creation time, on the client. There's no temporary ID or server-side remapping — replaying a queued operation twice is safe because the server recognizes the repeated `operationId` and returns the original result instead of applying it again.
 - Optimistic concurrency: updates carry the `version` the client last saw. If another client changed the item first, the server rejects the update (HTTP 409) with the current item instead of silently overwriting it.
 - Replay on reconnect: On network recovery, the app replays the queue to the server, then does one reconciling fetch, then resumes listening for live updates over WebSocket.
