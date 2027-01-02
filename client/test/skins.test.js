@@ -42,7 +42,7 @@ function contrast(a, b) {
 // [what, on what, least contrast]. A gradient is checked at each of its colours.
 const READABLE = [
   ['--text', '--page', 4.5], ['--muted', '--page', 4.5],
-  ['--text', '--surface', 4.5], ['--error', '--surface', 4.5],
+  ['--text', '--surface', 4.5], ['--soft-text', '--surface', 4.5], ['--muted', '--surface', 4.5], ['--error', '--surface', 4.5],
   ['--text', '--field', 4.5], ['--placeholder', '--field', 4.5],
   ['--text', '--row', 4.5], ['--muted', '--row', 4.5], ['--qty', '--row', 4.5], ['--ticked', '--row', 4.5],
   ['--soft-text', '--page', 4.5], ['--soft-text', '--soft', 4.5], ['--danger', '--soft', 4.5],

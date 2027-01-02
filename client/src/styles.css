@@ -25,7 +25,6 @@
   --card-radius: 12px;
   --row-radius: 10px;
   --button-radius: 8px;
-  --toolbar-radius: 8px;
   --badge-radius: 6px;
   --card-shadow: 0 2px 8px rgba(0,0,0,.06);
   --row-shadow: 0 1px 4px rgba(0,0,0,.05);
@@ -122,38 +121,65 @@ select {
   background: var(--field);
 }
 
-/* Toolbar: everyday actions, then undo and cleanup. Shared by every skin */
-.toolbar { width: 100%; max-width: 440px; display: grid; gap: 8px; }
-.toolbar-row { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
-.toolbar-row button, .sort select {
-  min-height: 44px;
-  border: 1px solid var(--line);
-  border-radius: var(--toolbar-radius);
-  background: var(--soft);
+/* Toolbar: sort on the left, a raised scan button in the centre, sync and
+   cleanup on the right. Shared by every skin */
+.toolbar {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px; /* room for the raised button */
+  padding: 6px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  align-items: end;
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.tool {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: var(--button-radius);
+  background: transparent;
   color: var(--soft-text);
 }
-.toolbar-row button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; font: 600 15px var(--font); }
-.toolbar-row .quiet { background: transparent; }
-.toolbar-row > button:disabled, .cleanup > button:disabled { opacity: .5; cursor: default; }
+.tool-label { display: inline-flex; align-items: center; gap: 3px; font: 600 12px/1.3 var(--font); white-space: nowrap; }
+.tool.quiet { color: var(--muted); }
+.tool:disabled { opacity: .5; cursor: default; }
 .icon { flex: none; }
-.sort { position: relative; flex: 1 1 160px; min-width: 0; color: var(--soft-text); }
-.sort select { appearance: none; -webkit-appearance: none; width: 100%; padding: 0 30px 0 38px; text-overflow: ellipsis; cursor: pointer; }
-.sort .icon { position: absolute; top: 50%; left: 13px; transform: translateY(-50%); pointer-events: none; }
-.sort .icon:last-child { left: auto; right: 12px; }
-.cleanup { margin-left: auto; }
-/* Very narrow phones: sort gets its own line, and scan and sync share the next */
-@media (max-width: 359px) {
-  .sort { flex-basis: 100%; }
-  .sort ~ button { flex: 1; }
+.sort select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.sort:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: -2px; }
+.scan-disc {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-top: -26px;
+  border-radius: 50%;
+  background: var(--button);
+  color: var(--on-button);
+  box-shadow: 0 0 0 5px var(--surface), 0 7px 14px rgba(0,0,0,.2);
+  transition: transform .12s;
 }
-.cleanup > button[aria-expanded="true"] { background: var(--soft); border-color: var(--soft-text); }
+.scan-disc .icon { width: 26px; height: 26px; }
+.scan:active .scan-disc { transform: scale(.94); }
+.cleanup > button[aria-expanded="true"] { background: var(--page); color: var(--text); }
 @media (hover: hover) {
-  .toolbar-row > button:not(:disabled):hover, .cleanup > button:not(:disabled):hover, .sort select:hover { border-color: var(--soft-text); }
+  .tool:not(.scan, :disabled):hover { background: var(--page); }
 }
 
 .cleanup-menu {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   right: 0;
   z-index: 10;
   box-sizing: border-box;
@@ -166,7 +192,7 @@ select {
   box-shadow: 0 8px 24px rgba(0,0,0,.18);
   scroll-margin: 12px;
 }
-.toolbar-row .cleanup-menu button {
+.toolbar .cleanup-menu button {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 3px 10px;
@@ -179,10 +205,10 @@ select {
   text-align: left;
 }
 .cleanup-menu button + button { margin-top: 4px; }
-.toolbar-row .cleanup-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) { background: var(--page); }
+.toolbar .cleanup-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) { background: var(--page); }
 .cleanup-count { min-width: 24px; padding: 1px 7px; box-sizing: border-box; border-radius: 99px; background: var(--page); color: var(--text); font-size: 13px; text-align: center; }
 .cleanup-detail { grid-column: 1 / -1; color: var(--muted); font-size: 13px; font-weight: 400; }
-.toolbar-row .cleanup-menu button[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; }
+.toolbar .cleanup-menu button[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; }
 .cleanup-menu [aria-disabled="true"] :is(.cleanup-title, .cleanup-count) { opacity: .6; }
 
 .confirm { box-sizing: border-box; padding: 18px; outline: none; }

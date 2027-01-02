@@ -375,8 +375,6 @@ export default function App() {
           onSort={changeSort}
           onScan={() => setScanning(true)}
           onSync={manualSync}
-          onUndo={undoLast}
-          canUndo={history.length > 0}
           checkedCount={checkedCount}
           totalCount={items.length}
           onCleanup={setCleanup}

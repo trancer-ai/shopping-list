@@ -96,8 +96,8 @@ The Vite development server (`npm run dev`) always shows `classic`, because the 
 | Page and text | `--font` `--page` `--backdrop` (one or more background layers over the page) `--text` `--muted` (notes and labels) `--error` `--focus` |
 | Banner | `--banner-art` `--banner-position` `--banner-position-wide` `--banner-shade` (a gradient over the art) `--banner-base` (shown while the art loads) `--banner-shadow` `--banner-text-shadow` `--on-banner` `--progress` `--progress-track` |
 | Cards and fields | `--surface` `--card-line` `--field` `--placeholder` `--line` `--overlay` (behind the popup) |
-| Buttons | `--button` `--on-button` (Add, Save) `--soft` `--soft-text` (the quieter buttons) `--danger` (delete buttons) |
+| Buttons | `--button` `--on-button` (Scan, Add, Save) `--soft` `--soft-text` (the quieter buttons) `--danger` (delete buttons) |
 | Rows | `--row` `--qty` `--ticked` `--box` `--box-line` `--tick` `--tick-line` `--on-tick` `--swipe` (swiping) `--swipe-full` (far enough to open) `--on-swipe` |
-| Corners and shadows | `--card-radius` `--row-radius` `--button-radius` `--toolbar-radius` (buttons under the banner) `--badge-radius` `--card-shadow` `--row-shadow` |
+| Corners and shadows | `--card-radius` `--row-radius` `--button-radius` `--badge-radius` `--card-shadow` `--row-shadow` |
 | Status, optional | `--offline` `--pending` `--ok` |
 | Categories | `--cat` in each `[data-cat="…"]` rule |

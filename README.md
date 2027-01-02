@@ -33,7 +33,7 @@ shopping-list/
 │  │  └─ skins/            # One folder per skin
 │  ├─ src/
 │  │  ├─ App.jsx            # UI, local state, undo/history
-│  │  ├─ Toolbar.jsx        # Sort, scan, sync, undo and the Cleanup menu
+│  │  ├─ Toolbar.jsx        # Sort, scan, sync and the Cleanup menu
 │  │  ├─ ItemList.jsx       # The list and drag to reorder (@hello-pangea/dnd)
 │  │  ├─ itemOrder.js       # Sorting and manual order
 │  │  ├─ styles.css         # The classic look and its named values

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { TrashIcon, ChevronIcon } from './icons.jsx';
+import { TrashIcon } from './icons.jsx';
 
 // Choosing an entry only asks for confirmation (onChoose); nothing is deleted here.
 export default function CleanupMenu({ checkedCount, totalCount, onChoose }) {
@@ -57,14 +57,15 @@ export default function CleanupMenu({ checkedCount, totalCount, onChoose }) {
     <div className="cleanup" ref={root}>
       <button
         type="button"
-        className="quiet"
+        className="tool quiet"
         ref={button}
         disabled={!totalCount && !open}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
       >
-        <TrashIcon />Cleanup<ChevronIcon />
+        <TrashIcon />
+        <span className="tool-label">Cleanup</span>
       </button>
       {open && (
         <div className="cleanup-menu" role="menu" aria-label="Cleanup" ref={menu} onKeyDown={onMenuKeyDown}>
