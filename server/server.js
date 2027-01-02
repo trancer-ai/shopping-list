@@ -50,7 +50,7 @@ app.use(createBarcodeRouter({ barcodeService, defaultHouseholdId }));
 
 const publicDir = path.join(__dirname, 'public');
 const skin = loadSkin(publicDir, process.env.SKIN);
-const banner = createBanner({ url: skin && process.env.SKIN_BANNER, fit: process.env.SKIN_BANNER_FIT });
+const banner = createBanner({ url: skin?.bannerUrl, fit: skin?.bannerFit });
 await banner.load();
 const skinRouter = createSkinRouter({ publicDir, skin, banner });
 app.use(skinRouter);
