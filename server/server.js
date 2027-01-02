@@ -16,6 +16,7 @@ import { createItemsRouter } from './src/routes/itemsRoutes.js';
 import { createBarcodeRepository } from './src/repositories/barcodeRepository.js';
 import { createBarcodeService } from './src/services/barcodeService.js';
 import { createBarcodeRouter } from './src/routes/barcodeRoutes.js';
+import { createBanner } from './src/banner.js';
 import { loadSkin, createSkinRouter } from './src/skins.js';
 import { lookupProduct } from './src/integrations/openFoodFacts.js';
 
@@ -49,7 +50,9 @@ app.use(createBarcodeRouter({ barcodeService, defaultHouseholdId }));
 
 const publicDir = path.join(__dirname, 'public');
 const skin = loadSkin(publicDir, process.env.SKIN);
-const skinRouter = createSkinRouter({ publicDir, skin });
+const banner = createBanner({ url: skin && process.env.SKIN_BANNER, fit: process.env.SKIN_BANNER_FIT });
+await banner.load();
+const skinRouter = createSkinRouter({ publicDir, skin, banner });
 app.use(skinRouter);
 app.use(express.static(publicDir));
 // Any other address opens the app

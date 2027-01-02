@@ -54,6 +54,7 @@ shopping-list/
 │  │  ├─ integrations/     # External API wrappers (Open Food Facts)
 │  │  ├─ realtime/         # WebSocket broadcaster
 │  │  ├─ routes/           # Express routes
+│  │  ├─ banner.js         # Downloads your own banner picture, if set
 │  │  └─ skins.js          # Applies the chosen skin to the page and service worker
 │  ├─ scripts/             # One-time scripts (e.g. SQLite → Postgres migration)
 │  ├─ server.js            # Entrypoint: wires everything together
@@ -161,8 +162,18 @@ The server's `SKIN` setting chooses the look for everyone. There is no picker in
 |---|---|
 | `classic` (or not set) | The original look |
 | `kpop` | K-Pop Shoppers |
+| `zelda` | Hyrule Market |
 
 **To switch:** change `SKIN` on the `shoppinglist` container and redeploy it. Each phone changes the next time the app is opened with a signal. If the name is misspelt, the app uses `classic` and says so in the container's log.
+
+**To use your own banner picture** with any skin except `classic`, add these settings to the same container. The picture stays out of this repository and the published image.
+
+| Setting | Meaning |
+|---|---|
+| `SKIN_BANNER` | The picture's web address. JPEG, PNG or WebP, up to 2 MB. About 1500px wide works well. |
+| `SKIN_BANNER_FIT` | Optional. How to frame it: across, down and, for phones, zoom (100% or more). For example `0% 63% / 170%`. |
+
+The server downloads the picture when it starts and gives it to each phone, which keeps a copy for offline use. If the download fails, the skin's own picture is shown, the container's log says why, and the server tries again every 5 minutes. Anyone who can open the app can see the picture, so check that you're allowed to use it.
 
 **How it works**
 - At startup the server reads `SKIN` and adds that skin's stylesheet, title and browser bar colour to the page, so there is no flash of another look.

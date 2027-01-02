@@ -1,0 +1,77 @@
+/* Hyrule Market. Made from the palette zelda-shopping-list-palette.html.
+   The muted text is darker than that palette's so it stays easy to read.
+   The banner is an original picture, not artwork from the games.
+   Values only: the layout is shared (client/src/skinLayout.css). See docs/skins.md. */
+:root {
+  /* Page and text */
+  --font: "Trebuchet MS", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --title-font: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  --page: #F3EDDA;
+  --backdrop:
+    radial-gradient(ellipse at 10% 0%, rgba(178,138,59,.20), transparent 45%) no-repeat 0 0 / 100% 900px,
+    radial-gradient(ellipse at 95% 30%, rgba(66,107,66,.13), transparent 45%) no-repeat 0 0 / 100% 900px;
+  --text: #292B20;
+  --muted: #625D4A;
+  --error: #8B3E32;
+  --focus: #315F75;
+
+  /* Banner */
+  --banner-art: url(/skins/zelda/hero.jpg);
+  --banner-position: 72% 60%;
+  --banner-position-wide: 50% 62%;
+  --banner-size: cover;
+  --banner-shade: linear-gradient(90deg, rgba(13,28,19,.74), rgba(13,28,19,.22) 58%, rgba(13,28,19,0));
+  --banner-base: #253B2C;
+  --banner-shadow: 0 6px 20px rgba(56,45,24,.22);
+  --banner-text-shadow: rgba(8,20,12,.85);
+  --on-banner: #FFF9E8;
+  --progress: linear-gradient(90deg, #7FB069, #E3BE62);
+  --progress-track: rgba(255,249,232,.35);
+
+  /* Cards, fields and the popup */
+  --surface: #FFFAF0;
+  --card-line: #D3C7A3;
+  --field: #FFFDF7;
+  --placeholder: #6B6652;
+  --line: #B6A77D;
+  --overlay: rgba(25,35,24,.58);
+
+  /* Buttons: main, then the quieter ones */
+  --button: #426B42;
+  --on-button: #FFFDF5;
+  --soft: #FFFDF7;
+  --soft-text: #315535;
+  --danger: #8B3E32;
+
+  /* Rows */
+  --row: #FFFDF7;
+  --qty: #70551E;
+  --ticked: #6B6652;
+  --box: #FFFDF7;
+  --box-line: #77633D;
+  --tick: #426B42;
+  --tick-line: #315535;
+  --on-tick: #FFFDF5;
+  --swipe: #315F75;
+  --swipe-full: #315535;
+  --on-swipe: #FFFDF5;
+
+  /* Corners and shadows */
+  --card-radius: 13px;
+  --row-radius: 9px;
+  --button-radius: 8px;
+  --badge-radius: 5px;
+  --card-shadow: 0 5px 18px rgba(56,45,24,.10);
+  --row-shadow: none;
+}
+
+/* Category badges */
+[data-cat="F&V"] { --cat: #6E9E5A; }
+[data-cat="Meat"] { --cat: #A8483A; }
+[data-cat="Deli"] { --cat: #D98A63; }
+[data-cat="Bakery"] { --cat: #D9AE4E; }
+[data-cat="General Food"] { --cat: #EBD9A0; }
+[data-cat="Personal"] { --cat: #8E7BA8; }
+[data-cat="Cleaning"] { --cat: #6FB3A8; }
+[data-cat="Cold Things"] { --cat: #4583A3; }
+[data-cat="Utilities"] { --cat: #77704F; }

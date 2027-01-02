@@ -14,15 +14,15 @@
   justify-content: flex-end;
   color: var(--on-banner);
   border-radius: var(--card-radius);
-  background: var(--banner-shade), var(--banner-art) var(--banner-position) / cover var(--banner-base);
+  background: var(--banner-shade), var(--banner-art) var(--banner-position) / var(--banner-size) var(--banner-base);
   box-shadow: var(--banner-shadow);
 }
-[data-skin] .banner h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 2px 10px var(--banner-text-shadow); }
+[data-skin] .banner h1 { margin: 0; font-family: var(--title-font); font-size: 28px; line-height: 1.15; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 2px 10px var(--banner-text-shadow); }
 [data-skin] .banner p { margin: 3px 0 0; font-size: 14px; font-weight: 600; text-shadow: 0 1px 8px var(--banner-text-shadow); }
 [data-skin] .progress { display: block; height: 7px; margin-top: 11px; overflow: hidden; border-radius: 9px; background: var(--progress-track); }
 [data-skin] .progress i { display: block; height: 100%; border-radius: 9px; background: var(--progress); transition: width .3s; }
 @media (min-width: 600px) {
-  [data-skin] .banner { height: 230px; padding: 22px; background-position: 0 0, var(--banner-position-wide); }
+  [data-skin] .banner { height: 230px; padding: 22px; background-position: 0 0, var(--banner-position-wide); background-size: auto, cover; }
   [data-skin] .banner h1 { font-size: 38px; }
 }
 
@@ -37,7 +37,7 @@
 [data-skin] :is(.actions button, .secondary) { background: var(--soft); }
 [data-skin] .secondary { color: var(--soft-text); border: 1px solid var(--line); }
 [data-skin] .dialog { box-sizing: border-box; padding: 18px; }
-[data-skin] .dialog h2 { margin-top: 6px; font-weight: 900; letter-spacing: -.03em; }
+[data-skin] .dialog h2 { margin-top: 6px; font-family: var(--title-font); font-weight: 900; letter-spacing: -.03em; }
 [data-skin] :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* Rows: the tick box and badge have their own column, so long names wrap beside them */

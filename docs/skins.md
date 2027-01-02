@@ -50,6 +50,7 @@ client/public/skins/<name>/
 **Artwork**
 - This repository is public. Ask the owner before adding any artwork or a person's name.
 - Don't add photos or likenesses of real people, especially children, or artwork from a film, show, game or brand, unless the owner confirms they may be published.
+- If the owner wants artwork that can't be published, add a picture of your own here and have them set `SKIN_BANNER` on their server (see the README). Don't put the other artwork, or its address, in the project.
 - Original palette files go in `design/`, which git ignores. Never commit them.
 
 ## Steps
@@ -93,8 +94,8 @@ The Vite development server (`npm run dev`) always shows `classic`, because the 
 
 | Group | Values |
 |---|---|
-| Page and text | `--font` `--page` `--backdrop` (one or more background layers over the page) `--text` `--muted` (notes and labels) `--error` `--focus` |
-| Banner | `--banner-art` `--banner-position` `--banner-position-wide` `--banner-shade` (a gradient over the art) `--banner-base` (shown while the art loads) `--banner-shadow` `--banner-text-shadow` `--on-banner` `--progress` `--progress-track` |
+| Page and text | `--font` `--title-font` (the banner title and popup headings) `--page` `--backdrop` (one or more background layers over the page) `--text` `--muted` (notes and labels) `--error` `--focus` |
+| Banner | `--banner-art` `--banner-position` `--banner-position-wide` `--banner-size` (on phones: `cover`, or a width such as `170%` to zoom in) `--banner-shade` (a gradient over the art) `--banner-base` (shown while the art loads) `--banner-shadow` `--banner-text-shadow` `--on-banner` `--progress` `--progress-track` |
 | Cards and fields | `--surface` `--card-line` `--field` `--placeholder` `--line` `--overlay` (behind the popup) |
 | Buttons | `--button` `--on-button` (Scan, Add, Save) `--soft` `--soft-text` (the quieter buttons) `--danger` (delete buttons) |
 | Rows | `--row` `--qty` `--ticked` `--box` `--box-line` `--tick` `--tick-line` `--on-tick` `--swipe` (swiping) `--swipe-full` (far enough to open) `--on-swipe` |
