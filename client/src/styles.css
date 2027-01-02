@@ -11,9 +11,11 @@
   --line: #ddd;
   --button: #111;
   --on-button: #fff;
+  --soft: #fff;
   --soft-text: #333;
   --danger: #333;
   --error: #b00020;
+  --focus: #1565c0;
   --swipe: #767676;
   --swipe-full: #1565c0;
   --overlay: rgba(0,0,0,.5);
@@ -23,6 +25,7 @@
   --card-radius: 12px;
   --row-radius: 10px;
   --button-radius: 8px;
+  --toolbar-radius: 8px;
   --badge-radius: 6px;
   --card-shadow: 0 2px 8px rgba(0,0,0,.06);
   --row-shadow: 0 1px 4px rgba(0,0,0,.05);
@@ -48,9 +51,6 @@ header { flex-wrap: wrap; }
 /* Only a wrapper for skins to style, so it has no box of its own here */
 .banner { display: contents; }
 .progress { display: none; }
-.toolbar { margin-left: auto; max-width: 620px; align-items: center; }
-.toolbar label { font-size: 14px; }
-.toolbar .actions { margin-left: auto; }
 .status { position: fixed; top: 10px; right: 10px; z-index: 1000; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
 .status.offline { background: var(--offline); }
 .status.pending { background: var(--pending); }
@@ -89,11 +89,6 @@ button { padding: 8px 12px; border: 0; background: var(--button); color: var(--o
 .actions button { background: transparent; color: var(--soft-text); border: 1px solid var(--line); }
 .actions .danger { color: var(--danger); }
 .actions { display: flex; gap: 6px; }
-/* NEW: header toolbar responsiveness (does not affect item actions) */
-header .actions { flex-wrap: wrap; }
-@media (max-width: 480px) {
-  header .actions { width: 100%; justify-content: flex-start; }
-}
 form button:disabled { opacity: .5; cursor: default; }
 .error { color: var(--error); }
 .cat-badge {
@@ -126,5 +121,80 @@ select {
   border-radius: var(--button-radius);
   background: var(--field);
 }
+
+/* Toolbar: everyday actions, then undo and cleanup. Shared by every skin */
+.toolbar { width: 100%; max-width: 440px; display: grid; gap: 8px; }
+.toolbar-row { position: relative; display: flex; flex-wrap: wrap; gap: 8px; }
+.toolbar-row button, .sort select {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--toolbar-radius);
+  background: var(--soft);
+  color: var(--soft-text);
+}
+.toolbar-row button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; font: 600 15px var(--font); }
+.toolbar-row .quiet { background: transparent; }
+.toolbar-row > button:disabled, .cleanup > button:disabled { opacity: .5; cursor: default; }
+.icon { flex: none; }
+.sort { position: relative; flex: 1 1 160px; min-width: 0; color: var(--soft-text); }
+.sort select { appearance: none; -webkit-appearance: none; width: 100%; padding: 0 30px 0 38px; text-overflow: ellipsis; cursor: pointer; }
+.sort .icon { position: absolute; top: 50%; left: 13px; transform: translateY(-50%); pointer-events: none; }
+.sort .icon:last-child { left: auto; right: 12px; }
+.cleanup { margin-left: auto; }
+/* Very narrow phones: sort gets its own line, and scan and sync share the next */
+@media (max-width: 359px) {
+  .sort { flex-basis: 100%; }
+  .sort ~ button { flex: 1; }
+}
+.cleanup > button[aria-expanded="true"] { background: var(--soft); border-color: var(--soft-text); }
+@media (hover: hover) {
+  .toolbar-row > button:not(:disabled):hover, .cleanup > button:not(:disabled):hover, .sort select:hover { border-color: var(--soft-text); }
+}
+
+.cleanup-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  width: 300px;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+  scroll-margin: 12px;
+}
+.toolbar-row .cleanup-menu button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: calc(var(--card-radius) - 6px);
+  background: transparent;
+  color: var(--error);
+  text-align: left;
+}
+.cleanup-menu button + button { margin-top: 4px; }
+.toolbar-row .cleanup-menu button:is(:hover, :focus-visible):not([aria-disabled="true"]) { background: var(--page); }
+.cleanup-count { min-width: 24px; padding: 1px 7px; box-sizing: border-box; border-radius: 99px; background: var(--page); color: var(--text); font-size: 13px; text-align: center; }
+.cleanup-detail { grid-column: 1 / -1; color: var(--muted); font-size: 13px; font-weight: 400; }
+.toolbar-row .cleanup-menu button[aria-disabled="true"] { color: var(--muted); cursor: not-allowed; }
+.cleanup-menu [aria-disabled="true"] :is(.cleanup-title, .cleanup-count) { opacity: .6; }
+
+.confirm { box-sizing: border-box; padding: 18px; outline: none; }
+.confirm h2 { margin: 0 0 8px; font-size: 20px; }
+.confirm p { margin: 0 0 18px; line-height: 1.45; }
+.confirm-buttons { display: flex; justify-content: flex-end; gap: 12px; }
+.confirm button { min-height: 44px; padding: 0 18px; font: 600 15px var(--font); }
+.confirm .secondary { border: 1px solid var(--line); background: var(--soft); color: var(--soft-text); }
+/* Skins are tested for --error being readable against --surface, so this pair is too */
+.confirm .delete { background: var(--error); color: var(--surface); }
+:is(.toolbar, .confirm) :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.cleanup-menu :focus-visible { outline-offset: -3px; }
+
 /* NEW: avoid any accidental horizontal scrolling */
 body, .container { overflow-x: hidden; }

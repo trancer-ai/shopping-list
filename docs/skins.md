@@ -71,6 +71,7 @@ Use sample items, never the live database. Include a long name, a quantity, a no
 - the banner: title, count and progress bar
 - a partly swiped row, a fully swiped row and a row being dragged
 - the edit popup, and an error message in it
+- the Cleanup menu, with and without checked items, and both of its confirmations
 - keyboard focus on a field and a button
 - the status message after tapping Sync
 - opening the app offline, with the artwork showing
@@ -97,6 +98,6 @@ The Vite development server (`npm run dev`) always shows `classic`, because the 
 | Cards and fields | `--surface` `--card-line` `--field` `--placeholder` `--line` `--overlay` (behind the popup) |
 | Buttons | `--button` `--on-button` (Add, Save) `--soft` `--soft-text` (the quieter buttons) `--danger` (delete buttons) |
 | Rows | `--row` `--qty` `--ticked` `--box` `--box-line` `--tick` `--tick-line` `--on-tick` `--swipe` (swiping) `--swipe-full` (far enough to open) `--on-swipe` |
-| Corners and shadows | `--card-radius` `--row-radius` `--button-radius` `--badge-radius` `--card-shadow` `--row-shadow` |
+| Corners and shadows | `--card-radius` `--row-radius` `--button-radius` `--toolbar-radius` (buttons under the banner) `--badge-radius` `--card-shadow` `--row-shadow` |
 | Status, optional | `--offline` `--pending` `--ok` |
 | Categories | `--cat` in each `[data-cat="…"]` rule |

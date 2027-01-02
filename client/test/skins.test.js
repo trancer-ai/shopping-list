@@ -45,7 +45,7 @@ const READABLE = [
   ['--text', '--surface', 4.5], ['--error', '--surface', 4.5],
   ['--text', '--field', 4.5], ['--placeholder', '--field', 4.5],
   ['--text', '--row', 4.5], ['--muted', '--row', 4.5], ['--qty', '--row', 4.5], ['--ticked', '--row', 4.5],
-  ['--soft-text', '--soft', 4.5], ['--danger', '--soft', 4.5],
+  ['--soft-text', '--page', 4.5], ['--soft-text', '--soft', 4.5], ['--danger', '--soft', 4.5],
   ['--on-button', '--button', 4.5], ['--on-swipe', '--swipe', 4.5], ['--on-swipe', '--swipe-full', 4.5],
   ['--on-tick', '--tick', 4.5], ['--box-line', '--box', 3], ['--focus', '--page', 3]
 ];

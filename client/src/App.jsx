@@ -4,6 +4,9 @@ import { connectLiveUpdates } from './ws.js';
 import BarcodeScanner from './BarcodeScanner.jsx';
 import ItemDialog from './ItemDialog.jsx';
 import ItemList from './ItemList.jsx';
+import Toolbar from './Toolbar.jsx';
+import ConfirmDialog from './ConfirmDialog.jsx';
+import { cleanupTargets, confirmText } from './cleanup.js';
 import { CATS, DEFAULT_CAT } from './categories.js';
 import { toDraft, changedFields, rebaseDraft, sameFields } from './itemDraft.js';
 import { sortItems, withPositions, changedPositions, loadSort, saveSort } from './itemOrder.js';
@@ -19,6 +22,7 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const [scanForm, setScanForm] = useState(null); // null = no confirm dialog open
   const [editing, setEditing] = useState(null); // null = no edit dialog open
+  const [cleanup, setCleanup] = useState(null); // 'checked' | 'all' while confirming
   const [sort, setSort] = useState(() => loadSort(localStorage)); // 'category' | 'alpha' | 'recent' | '' (manual)
 
   // Positions from a drag that is still being saved (Map of id -> position).
@@ -334,25 +338,20 @@ export default function App() {
     setTimeout(() => setStatus(''), 2000);
   }
 
-  async function deleteChecked() {
-    const ids = items.filter(i => i.isChecked).map(i => i.id);
-    if (!ids.length) return;
-    if (!confirm(`Delete ${ids.length} checked item(s)?`)) return;
+  async function confirmCleanup() {
+    const ids = cleanupTargets(cleanup, items).map(i => i.id);
+    setCleanup(null);
     pushHistory();
     await Promise.all(ids.map(id => deleteItem(id)));
     await refresh();
   }
 
-  async function deleteAll() {
-    if (!items.length) return;
-    if (!confirm('Delete all items?')) return;
-    pushHistory();
-    await Promise.all(items.map(i => deleteItem(i.id)));
-    await refresh();
-  }
-
   const remaining = useMemo(() => items.filter(i => !i.isChecked).length, [items]);
-  const hasChecked = useMemo(() => items.some(i => i.isChecked), [items]);
+  const checkedCount = items.length - remaining;
+
+  // Another device may have removed everything this was going to delete.
+  const nothingToClean = cleanup !== null && !cleanupTargets(cleanup, items).length;
+  useEffect(() => { if (nothingToClean) setCleanup(null); }, [nothingToClean]);
 
   return (
     <div className="container">
@@ -371,23 +370,17 @@ export default function App() {
           </div>
         </div>
 
-        <div className="row toolbar">
-          <label>Sort:&nbsp;</label>
-          <select value={sort} onChange={e => changeSort(e.target.value)}>
-            <option value="category">By category</option>
-            <option value="alpha">Alphabetical</option>
-            <option value="recent">Most recent</option>
-            <option value="">Manual (position)</option>
-          </select>
-
-          <div className="actions">
-            <button onClick={() => setScanning(true)} aria-label="Scan barcode">📷 Scan</button>
-            <button onClick={manualSync} aria-label="Sync now">⟳ Sync</button>
-            <button onClick={undoLast} disabled={!history.length} aria-label="Undo last">↶ Undo</button>
-            <button className="danger" onClick={deleteChecked} disabled={!hasChecked} aria-label="Delete checked">🗑︎ Checked</button>
-            <button className="danger" onClick={deleteAll} disabled={!items.length} aria-label="Delete all">🗑︎ All</button>
-          </div>
-        </div>
+        <Toolbar
+          sort={sort}
+          onSort={changeSort}
+          onScan={() => setScanning(true)}
+          onSync={manualSync}
+          onUndo={undoLast}
+          canUndo={history.length > 0}
+          checkedCount={checkedCount}
+          totalCount={items.length}
+          onCleanup={setCleanup}
+        />
       </header>
 
       <form onSubmit={onAdd} className="card">
@@ -459,6 +452,14 @@ export default function App() {
           onCancel={() => setEditing(null)}
           message={editing.message}
           busy={editing.busy}
+        />
+      )}
+
+      {cleanup && !nothingToClean && (
+        <ConfirmDialog
+          {...confirmText(cleanup, items)}
+          onConfirm={confirmCleanup}
+          onCancel={() => setCleanup(null)}
         />
       )}
     </div>
