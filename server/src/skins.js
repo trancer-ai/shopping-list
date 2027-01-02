@@ -10,11 +10,11 @@ export function loadSkin(publicDir, setting, warn = console.warn) {
   try {
     if (!/^[a-z0-9-]+$/.test(name)) throw new Error('not a valid skin name');
     const dir = path.join(publicDir, 'skins', name);
-    const { title, themeColor } = JSON.parse(readFileSync(path.join(dir, 'skin.json'), 'utf8'));
+    const { title, themeColor, ...banner } = JSON.parse(readFileSync(path.join(dir, 'skin.json'), 'utf8'));
     if (!title || !themeColor) throw new Error('skin.json needs a title and a themeColor');
     const files = readdirSync(dir).filter((f) => f !== 'skin.json' && !f.startsWith('.')).sort();
     if (!files.includes('skin.css')) throw new Error('skin.css is missing');
-    return { name, title, themeColor, files: files.map((f) => `/skins/${name}/${f}`) };
+    return { ...banner, name, title, themeColor, files: files.map((f) => `/skins/${name}/${f}`) };
   } catch (e) {
     warn(`Skin "${name}" can't be used, so the classic look is on: ${e.message}`);
     return null;

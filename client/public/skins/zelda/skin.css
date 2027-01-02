@@ -1,6 +1,6 @@
 /* Hyrule Market. Made from the palette zelda-shopping-list-palette.html.
    The muted text is darker than that palette's so it stays easy to read.
-   The banner is an original picture, not artwork from the games.
+   hero.jpg is an original picture, shown if the one in skin.json can't be downloaded.
    Values only: the layout is shared (client/src/skinLayout.css). See docs/skins.md. */
 :root {
   /* Page and text */

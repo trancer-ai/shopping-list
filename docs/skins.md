@@ -12,7 +12,7 @@ For anyone, human or AI agent, adding or changing a skin. Follow it in order.
 
 ```
 client/public/skins/<name>/
-├─ skin.json   title and themeColor
+├─ skin.json   title and themeColor, and optionally bannerUrl and bannerFit
 ├─ skin.css    one :root block, then the nine category colours
 └─ hero.jpg    banner artwork (optional)
 ```
@@ -50,7 +50,8 @@ client/public/skins/<name>/
 **Artwork**
 - This repository is public. Ask the owner before adding any artwork or a person's name.
 - Don't add photos or likenesses of real people, especially children, or artwork from a film, show, game or brand, unless the owner confirms they may be published.
-- If the owner wants artwork that can't be published, add a picture of your own here and have them set `SKIN_BANNER` on their server (see the README). Don't put the other artwork, or its address, in the project.
+- If the owner wants artwork that can't be published here, don't add the file. Put its web address in `skin.json` as `bannerUrl`, and include an original `hero.jpg` to show if the download fails. It must be JPEG, PNG or WebP, up to 2 MB; about 1500px wide works well. ✔ The address starts with `https://`.
+- `bannerFit` frames that picture: across, down and, for phones, zoom (100% or more), such as `0% 63% / 170%`. See `skins/zelda/skin.json`.
 - Original palette files go in `design/`, which git ignores. Never commit them.
 
 ## Steps

@@ -1,4 +1,6 @@
 {
   "title": "Hyrule Market",
-  "themeColor": "#F3EDDA"
+  "themeColor": "#F3EDDA",
+  "bannerUrl": "https://images.squarespace-cdn.com/content/v1/574bec3527d4bdfe229ea099/1491983586583-61O1LCZLTEFH40EMS3LD/breath-of-the-wild.jpg?format=1500w",
+  "bannerFit": "0% 63% / 170%"
 }

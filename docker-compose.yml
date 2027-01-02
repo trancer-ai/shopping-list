@@ -11,8 +11,6 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - SKIN=classic # the app's look: classic, kpop or zelda
-      # Your own banner picture, for any skin but classic (see the README):
-      # - SKIN_BANNER=https://example.com/picture.jpg
       - DATABASE_URL=postgres://shoppinglist:shoppinglist@postgres:5432/shoppinglist
     networks:
       - external_net

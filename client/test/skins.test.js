@@ -96,6 +96,12 @@ for (const name of readdirSync(at('public/skins')).filter((f) => !f.startsWith('
     assert.ok(size <= SKIN_LIMIT, `${Math.round(size / 1024)} KB, limit ${SKIN_LIMIT / 1024} KB`);
   });
 
+  if (info.bannerUrl) test(`${name}: a downloaded banner is set up correctly, with its own picture to fall back on`, () => {
+    assert.match(info.bannerUrl, /^https:\/\//);
+    assert.match(info.bannerFit ?? '50% 50% / 100%', /^\d{1,3}% \d{1,3}% \/ [1-9]\d{2}%$/);
+    assert.match(root['--banner-art'], /^url\(/);
+  });
+
   test(`${name}: has a short title, and the browser bar matches the page`, () => {
     assert.match(name, /^[a-z0-9-]+$/);
     assert.ok(info.title.length <= TITLE_LIMIT, `"${info.title}" is over ${TITLE_LIMIT} characters`);

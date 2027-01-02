@@ -31,6 +31,13 @@ test('a skin is loaded with the files it needs offline', () => {
   assert.deepEqual(warnings, []);
 });
 
+test('a skin can name a banner picture to download', () => {
+  const info = '{"title":"Party","themeColor":"#ff0000","bannerUrl":"https://example.com/a.jpg","bannerFit":"0% 63% / 170%"}';
+  const { skin } = load(publicDir({ ...party, 'skin.json': info }), 'party');
+  assert.equal(skin.bannerUrl, 'https://example.com/a.jpg');
+  assert.equal(skin.bannerFit, '0% 63% / 170%');
+});
+
 test('spaces and capitals in the setting are forgiven', () => {
   assert.equal(load(publicDir(party), ' Party ').skin.name, 'party');
 });
