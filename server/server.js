@@ -16,6 +16,7 @@ import { createItemsRouter } from './src/routes/itemsRoutes.js';
 import { createBarcodeRepository } from './src/repositories/barcodeRepository.js';
 import { createBarcodeService } from './src/services/barcodeService.js';
 import { createBarcodeRouter } from './src/routes/barcodeRoutes.js';
+import { loadSkin, createSkinRouter } from './src/skins.js';
 import { lookupProduct } from './src/integrations/openFoodFacts.js';
 
 dotenv.config();
@@ -47,8 +48,12 @@ app.use(createItemsRouter({ itemsService, broadcaster, defaultHouseholdId, barco
 app.use(createBarcodeRouter({ barcodeService, defaultHouseholdId }));
 
 const publicDir = path.join(__dirname, 'public');
+const skin = loadSkin(publicDir, process.env.SKIN);
+const skinRouter = createSkinRouter({ publicDir, skin });
+app.use(skinRouter);
 app.use(express.static(publicDir));
-app.get('*', (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
+// Any other address opens the app
+app.get('*', (req, res, next) => { req.url = '/'; skinRouter(req, res, next); });
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
@@ -59,5 +64,5 @@ wss.on('connection', (socket) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Shopping List server listening on http://localhost:${PORT}`);
+  console.log(`Shopping List server listening on http://localhost:${PORT} (skin: ${skin?.name || 'classic'})`);
 });

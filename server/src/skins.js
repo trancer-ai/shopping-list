@@ -1,0 +1,55 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+
+// Reads a skin from public/skins/<name>/. Returns null for the classic look,
+// which is built into the app. A bad setting warns but never stops the server.
+export function loadSkin(publicDir, setting, warn = console.warn) {
+  const name = (setting || '').trim().toLowerCase();
+  if (!name || name === 'classic') return null;
+  try {
+    if (!/^[a-z0-9-]+$/.test(name)) throw new Error('not a valid skin name');
+    const dir = path.join(publicDir, 'skins', name);
+    const { title, themeColor } = JSON.parse(readFileSync(path.join(dir, 'skin.json'), 'utf8'));
+    if (!title || !themeColor) throw new Error('skin.json needs a title and a themeColor');
+    const files = readdirSync(dir).filter((f) => f !== 'skin.json' && !f.startsWith('.')).sort();
+    if (!files.includes('skin.css')) throw new Error('skin.css is missing');
+    return { name, title, themeColor, files: files.map((f) => `/skins/${name}/${f}`) };
+  } catch (e) {
+    warn(`Skin "${name}" can't be used, so the classic look is on: ${e.message}`);
+    return null;
+  }
+}
+
+const escapeHtml = (text) =>
+  text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// The skin's stylesheet goes last so that it overrides the app's own.
+export function skinPage(html, skin) {
+  if (!skin) return html;
+  return html
+    .replace(/<title>.*?<\/title>/, () => `<title>${escapeHtml(skin.title)}</title>`)
+    .replace(/(<meta name="theme-color" content=")[^"]*/, (_, start) => start + escapeHtml(skin.themeColor))
+    .replace('</head>', () => `<link rel="stylesheet" href="/skins/${skin.name}/skin.css"></head>`);
+}
+
+// Changes the service worker with the skin, so phones refresh their offline copy.
+export function skinWorker(source, skin) {
+  if (!skin) return source;
+  const value = JSON.stringify({ name: skin.name, files: skin.files });
+  return source.replace(/\/\* __SKIN__ \*\/ \{.*?\};/, () => `${value};`);
+}
+
+// Serves the two files that depend on the skin. Mount before express.static.
+export function createSkinRouter({ publicDir, skin }) {
+  const router = express.Router();
+  const serve = (routes, file, type, fill) => {
+    const source = path.join(publicDir, file);
+    if (!existsSync(source)) return; // the client hasn't been built
+    const body = fill(readFileSync(source, 'utf8'), skin);
+    router.get(routes, (_, res) => res.set('Cache-Control', 'no-cache').type(type).send(body));
+  };
+  serve(['/', '/index.html'], 'index.html', 'html', skinPage);
+  serve('/sw.js', 'sw.js', 'js', skinWorker);
+  return router;
+}

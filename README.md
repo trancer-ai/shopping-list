@@ -17,6 +17,7 @@ A simple, fast, **offline-capable** shopping list web app with category sorting,
 - Manual sync button with status indicators (e.g., Sync Pending)
 - Undo last change (best-effort, local history)
 - Household-scoped backend (PostgreSQL) — built for multi-device/multi-person use; no login UI yet, but the data model is already user/household-aware
+- **Skins**: change the whole look with one server setting (see [Skins](#-skins))
 - Docker & Docker Compose support
 - Ready for GitHub Actions CI/CD with GHCR image publishing
 
@@ -28,6 +29,7 @@ A simple, fast, **offline-capable** shopping list web app with category sorting,
 shopping-list/
 ├─ client/                 # Frontend (Vite + React)
 │  ├─ public/              # Service worker, manifest, PWA icons
+│  │  └─ skins/            # One folder per skin
 │  ├─ src/
 │  │  ├─ App.jsx            # UI, local state, undo/history
 │  │  ├─ ItemList.jsx       # The list and drag to reorder (@hello-pangea/dnd)
@@ -141,6 +143,24 @@ Tap **Scan** to open the camera, point it at a product barcode, and the app pref
 - **Cache-on-confirm**: a barcode → product mapping is only saved to your household's shared history when you actually confirm adding the item — never on a raw lookup. This keeps the cache self-cleaning (only ever contains products a real person reviewed and approved) and means a correction you make in the dialog (e.g. shortening a long public-database name) is what's remembered next time, not the original public name.
 - Requires a secure context (HTTPS, or `localhost`) — camera access is blocked by the browser otherwise.
 - If camera access is denied or fails, the app falls back to a message and the normal manual add-item form still works.
+
+---
+
+## 🎨 Skins
+
+The server's `SKIN` setting chooses the look for everyone. There is no picker in the app.
+
+| `SKIN` | Look |
+|---|---|
+| `classic` (or not set) | The original look |
+| `kpop` | K-Pop Shoppers |
+
+**To switch:** change `SKIN` on the `shoppinglist` container and redeploy it. Each phone changes the next time the app is opened with a signal. If the name is misspelt, the app uses `classic` and says so in the container's log.
+
+**To add a skin:** create `client/public/skins/<name>/` (lowercase letters, numbers and dashes) with:
+- `skin.json`: the app's `title` and the browser bar's `themeColor`
+- `skin.css`: new values for the names at the top of `client/src/styles.css`, plus any extra rules
+- any pictures, kept small, because everything in the folder is stored on each phone for offline use
 
 ---
 
