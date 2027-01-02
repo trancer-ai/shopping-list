@@ -6,7 +6,7 @@ A simple, fast, **offline-capable** shopping list web app with category sorting,
 
 ## ✨ Features
 
-- **Add, edit, delete** shopping list items: tap ✎ to change an item's name, quantity, note or category
+- **Add, edit, delete** shopping list items: tap ✎, or swipe an item left on a phone, to change its name, quantity, note or category
 - **📷 Barcode scanning**: scan a product with your phone's camera to prefill name, category and pack size before adding (see [Barcode Scanning](#-barcode-scanning) below)
 - **Category tags** (F&V, Meat, Deli, Bakery, etc.) with colour coding
 - Sort by **Category**, **Alphabetical**, **Most Recent**, or **Manual** order; each device remembers its choice

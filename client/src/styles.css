@@ -12,9 +12,15 @@ header { flex-wrap: wrap; }
 input { flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; }
 button { padding: 8px 12px; border: 0; background: #111; color: #fff; border-radius: 8px; cursor: pointer; }
 .list { list-style: none; padding: 0; margin: 0; }
-.list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.05); margin: 0 0 8px; }
+.list li { position: relative; overflow: hidden; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.05); margin: 0 0 8px; }
+.row-content { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; padding: 10px 12px; border-radius: 10px; transition: transform .15s; }
+/* Shown behind a row swiped left. Turns blue once letting go will open the editor */
+.swipe-hint { position: absolute; inset: 0 0 0 40%; display: flex; align-items: center; justify-content: flex-end; padding-right: 16px; border-radius: 10px; background: #767676; color: #fff; font-weight: 600; }
+.swipe-hint.full { background: #1565c0; }
+/* A picked-up row has nothing behind it, so show the label on top of its buttons */
+.swipe-hint.lifted { left: auto; z-index: 1; padding-left: 16px; }
 /* Holding a row drags it, so it mustn't select text or open the iOS menu */
-.list li { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.list li { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
 .list li.checked { opacity: .6; text-decoration: line-through; }
 .list li.dragging { opacity: 1; box-shadow: 0 8px 24px rgba(0,0,0,.28); outline: 2px solid #111; }
 /* Long item text wraps instead of pushing the row's buttons off screen */
