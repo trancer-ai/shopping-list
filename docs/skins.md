@@ -71,6 +71,7 @@ Use sample items, never the live database. Include a long name, a quantity, a no
 - the banner: title, count and progress bar
 - a partly swiped row, a fully swiped row and a row being dragged
 - the edit popup, and an error message in it
+- the Cleanup menu, with and without checked items, and both of its confirmations
 - keyboard focus on a field and a button
 - the status message after tapping Sync
 - opening the app offline, with the artwork showing
@@ -95,7 +96,7 @@ The Vite development server (`npm run dev`) always shows `classic`, because the 
 | Page and text | `--font` `--page` `--backdrop` (one or more background layers over the page) `--text` `--muted` (notes and labels) `--error` `--focus` |
 | Banner | `--banner-art` `--banner-position` `--banner-position-wide` `--banner-shade` (a gradient over the art) `--banner-base` (shown while the art loads) `--banner-shadow` `--banner-text-shadow` `--on-banner` `--progress` `--progress-track` |
 | Cards and fields | `--surface` `--card-line` `--field` `--placeholder` `--line` `--overlay` (behind the popup) |
-| Buttons | `--button` `--on-button` (Add, Save) `--soft` `--soft-text` (the quieter buttons) `--danger` (delete buttons) |
+| Buttons | `--button` `--on-button` (Scan, Add, Save) `--soft` `--soft-text` (the quieter buttons) `--danger` (delete buttons) |
 | Rows | `--row` `--qty` `--ticked` `--box` `--box-line` `--tick` `--tick-line` `--on-tick` `--swipe` (swiping) `--swipe-full` (far enough to open) `--on-swipe` |
 | Corners and shadows | `--card-radius` `--row-radius` `--button-radius` `--badge-radius` `--card-shadow` `--row-shadow` |
 | Status, optional | `--offline` `--pending` `--ok` |

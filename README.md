@@ -16,6 +16,7 @@ A simple, fast, **offline-capable** shopping list web app with category sorting,
 - **Live updates**: other connected devices see your changes instantly over WebSocket, no refresh needed
 - Manual sync button with status indicators (e.g., Sync Pending)
 - Undo last change (best-effort, local history)
+- **Cleanup** menu: delete the checked items or the whole list, always with a confirmation that shows how many
 - Household-scoped backend (PostgreSQL) — built for multi-device/multi-person use; no login UI yet, but the data model is already user/household-aware
 - **Skins**: change the whole look with one server setting (see [Skins](#-skins))
 - Docker & Docker Compose support
@@ -32,6 +33,7 @@ shopping-list/
 │  │  └─ skins/            # One folder per skin
 │  ├─ src/
 │  │  ├─ App.jsx            # UI, local state, undo/history
+│  │  ├─ Toolbar.jsx        # Sort, undo, scan, sync and the Cleanup menu
 │  │  ├─ ItemList.jsx       # The list and drag to reorder (@hello-pangea/dnd)
 │  │  ├─ itemOrder.js       # Sorting and manual order
 │  │  ├─ styles.css         # The classic look and its named values

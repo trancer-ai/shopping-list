@@ -26,14 +26,8 @@
   [data-skin] .banner h1 { font-size: 38px; }
 }
 
-/* Toolbar: the buttons share the first line with the sort menu */
-[data-skin] .toolbar { width: 100%; max-width: none; margin: 0; gap: 7px; }
-[data-skin] .toolbar label { color: var(--muted); }
-[data-skin] .toolbar .actions { display: contents; }
-[data-skin] .toolbar .actions button { padding: 8px 10px; }
-
 /* Forms, buttons and the popup */
-[data-skin] :is(input, select, textarea) { color: var(--text); background: var(--field); }
+[data-skin] .card :is(input, select, textarea) { color: var(--text); background: var(--field); }
 [data-skin] input::placeholder { color: var(--placeholder); opacity: 1; }
 [data-skin] button { font-weight: 600; }
 [data-skin] .card { border: 1px solid var(--card-line); }

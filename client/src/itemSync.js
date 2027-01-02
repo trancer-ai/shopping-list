@@ -97,6 +97,29 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
       .map((i) => queue.filter(isQueuedFor(i.id, 'PATCH')).reduce((acc, j) => applyPatch(acc, j.body), i));
   }
 
+  // A list can be on its way while the server accepts a change, so it arrives
+  // out of date. Watching from before the request lets that be put right.
+  const watchers = new Set();
+  function accepted(id, item) {
+    for (const changes of watchers) changes.set(id, item); // null: deleted
+  }
+  function watchAccepted() {
+    const changes = new Map();
+    watchers.add(changes);
+    return {
+      merge(items) {
+        const known = new Set(items.map((i) => i.id));
+        const added = [...changes.values()].filter((i) => i && !known.has(i.id));
+        const kept = items.filter((i) => changes.get(i.id) !== null).map((i) => {
+          const mine = changes.get(i.id);
+          return mine?.version > i.version ? mine : i;
+        });
+        return [...kept, ...added];
+      },
+      stop: () => watchers.delete(changes)
+    };
+  }
+
   async function cacheServerItem(item) {
     const shown = withQueued([item]).find((i) => i.id === item.id);
     if (shown) await cache.upsert(shown);
@@ -105,6 +128,7 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
   async function settleAccepted(job, item) {
     const id = itemIdOf(job);
     dequeue(job.body.operationId);
+    accepted(id, job.type === 'DELETE' ? null : item);
     if (job.type === 'DELETE') return cache.remove(id);
 
     // Later changes to this item were queued against the version before this one.
@@ -145,6 +169,7 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
     } catch (err) {
       if (err.notFound && job.type !== 'POST') {
         dequeue(job.body.operationId);
+        accepted(itemIdOf(job), null);
         await cache.remove(itemIdOf(job));
         return 'done';
       }
@@ -220,6 +245,7 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
     replay,
 
     withQueued,
+    watchAccepted,
 
     // Adds, ticks, moves and deletes are stored here first and sent in the
     // background, so they show at once and survive the app being closed.
@@ -267,6 +293,7 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
         }
         return queueUpdate();
       }
+      accepted(id, item);
       await cache.upsert(item);
       return { status: 'saved', item };
     },
@@ -290,12 +317,14 @@ export function createItemSync({ http, storage, cache, newOperationId }) {
     // Changes pushed by the server. Caching them lets those items be edited
     // offline, and lets changes be checked against the right version.
     async receive(item) {
+      accepted(item.id, item);
       const cached = await cache.get(item.id);
       if (cached?.version > item.version) return;
       await cacheServerItem(item);
     },
 
     async receiveDeleted(id) {
+      accepted(id, null);
       await cache.remove(id);
     }
   };
