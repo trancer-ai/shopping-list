@@ -10,6 +10,7 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - SKIN=classic # the app's look: classic or kpop
       - DATABASE_URL=postgres://shoppinglist:shoppinglist@postgres:5432/shoppinglist
     networks:
       - external_net

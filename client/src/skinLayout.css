@@ -1,0 +1,75 @@
+/* The layout every skin shares. It applies only when the server has set a skin,
+   so classic never uses it. Skins supply the values; see docs/skins.md. */
+
+[data-skin] body { min-height: 100vh; background: var(--backdrop), var(--page); }
+
+/* Banner: artwork, title, items remaining and progress */
+[data-skin] .banner {
+  box-sizing: border-box;
+  width: 100%;
+  height: 168px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  color: var(--on-banner);
+  border-radius: var(--card-radius);
+  background: var(--banner-shade), var(--banner-art) var(--banner-position) / cover var(--banner-base);
+  box-shadow: var(--banner-shadow);
+}
+[data-skin] .banner h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 2px 10px var(--banner-text-shadow); }
+[data-skin] .banner p { margin: 3px 0 0; font-size: 14px; font-weight: 600; text-shadow: 0 1px 8px var(--banner-text-shadow); }
+[data-skin] .progress { display: block; height: 7px; margin-top: 11px; overflow: hidden; border-radius: 9px; background: var(--progress-track); }
+[data-skin] .progress i { display: block; height: 100%; border-radius: 9px; background: var(--progress); transition: width .3s; }
+@media (min-width: 600px) {
+  [data-skin] .banner { height: 230px; padding: 22px; background-position: 0 0, var(--banner-position-wide); }
+  [data-skin] .banner h1 { font-size: 38px; }
+}
+
+/* Toolbar: the buttons share the first line with the sort menu */
+[data-skin] .toolbar { width: 100%; max-width: none; margin: 0; gap: 7px; }
+[data-skin] .toolbar label { color: var(--muted); }
+[data-skin] .toolbar .actions { display: contents; }
+[data-skin] .toolbar .actions button { padding: 8px 10px; }
+
+/* Forms, buttons and the popup */
+[data-skin] :is(input, select, textarea) { color: var(--text); background: var(--field); }
+[data-skin] input::placeholder { color: var(--placeholder); opacity: 1; }
+[data-skin] button { font-weight: 600; }
+[data-skin] .card { border: 1px solid var(--card-line); }
+[data-skin] .card button { font-weight: 800; }
+[data-skin] .card select { flex: 1; }
+[data-skin] .add-button { padding: 8px 22px; background: var(--button); color: var(--on-button); }
+[data-skin] :is(.actions button, .secondary) { background: var(--soft); }
+[data-skin] .secondary { color: var(--soft-text); border: 1px solid var(--line); }
+[data-skin] .dialog { box-sizing: border-box; padding: 18px; }
+[data-skin] .dialog h2 { margin-top: 6px; font-weight: 900; letter-spacing: -.03em; }
+[data-skin] :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Rows: the tick box and badge have their own column, so long names wrap beside them */
+[data-skin] .row-content { background: var(--row); border: 1px solid var(--card-line); }
+[data-skin] .swipe-hint { color: var(--on-swipe); }
+[data-skin] .list li label { position: relative; flex: 1; padding: 6px 0 6px 64px; line-height: 1.35; cursor: pointer; }
+[data-skin] .list li :is(input[type="checkbox"], .cat-badge) { position: absolute; top: 50%; margin: -11px 0 0; }
+[data-skin] .list li .cat-badge { left: 32px; }
+[data-skin] .qty { font-weight: 700; }
+[data-skin] .list li input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px solid var(--box-line);
+  border-radius: var(--badge-radius);
+  background: var(--box);
+}
+[data-skin] .list li input[type="checkbox"]:checked { background: var(--tick); border-color: var(--tick-line); }
+[data-skin] .list li input[type="checkbox"]:checked::after { content: "✓"; color: var(--on-tick); font-size: 14px; font-weight: 900; }
+/* Fade only the badge, so ticked names stay readable */
+[data-skin] .list li.checked { opacity: 1; text-decoration: none; }
+[data-skin] .list li.checked .name { color: var(--ticked); text-decoration: line-through; }
+[data-skin] .list li.checked .cat-badge { opacity: .5; }

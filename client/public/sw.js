@@ -1,9 +1,11 @@
 // Stores the whole app so it opens without a signal.
 // Vite copies this file as is, then vite.config.js fills in the build ID and
 // the list of built JS/CSS files.
-const CACHE = 'shopping-list-__BUILD_ID__';
+// The server replaces this line's value when a skin is chosen (server/src/skins.js).
+const SKIN = /* __SKIN__ */ { name: 'classic', files: [] };
+const CACHE = `shopping-list-__BUILD_ID__-${SKIN.name}`;
 const PAGE_WAIT_MS = 2000;
-const APP_FILES = ['/', '/manifest.webmanifest', /* __BUILD_FILES__ */];
+const APP_FILES = ['/', '/manifest.webmanifest', /* __BUILD_FILES__ */].concat(SKIN.files);
 
 self.addEventListener('install', (event) => {
   // 'reload' skips the browser's HTTP cache, so the page matches its files.

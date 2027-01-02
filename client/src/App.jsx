@@ -8,22 +8,8 @@ import { CATS, DEFAULT_CAT } from './categories.js';
 import { toDraft, changedFields, rebaseDraft, sameFields } from './itemDraft.js';
 import { sortItems, withPositions, changedPositions, loadSort, saveSort } from './itemOrder.js';
 
-const KEY_TO_COLOR = Object.fromEntries(CATS.map(c => [c.key, c.color]));
-
-// Pick readable text color (black/white) given a hex background
-function getContrastColor(hex) {
-  try {
-    const h = hex.replace('#', '');
-    const r = parseInt(h.substring(0, 2), 16);
-    const g = parseInt(h.substring(2, 4), 16);
-    const b = parseInt(h.substring(4, 6), 16);
-    // YIQ formula for perceived brightness
-    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-    return yiq >= 160 ? '#111' : '#fff';
-  } catch {
-    return '#fff';
-  }
-}
+// The server sets the page title to match the skin
+const APP_TITLE = document.title;
 
 export default function App() {
   const [items, setItems] = useState([]);
@@ -46,7 +32,7 @@ export default function App() {
 
   // status badge
   const [status, setStatus] = useState(navigator.onLine ? '' : 'Offline Mode');
-  const [statusColor, setStatusColor] = useState(navigator.onLine ? '' : '#c62828'); // red
+  const [statusKind, setStatusKind] = useState('offline'); // 'offline' | 'pending' | 'ok'
 
   // history for Undo (last few changes). An entry is either { items }, a snapshot
   // of the list, or { positions, sort }, the order and sort before a drag.
@@ -82,7 +68,7 @@ export default function App() {
   useEffect(() => {
     function goOffline() {
       setStatus('Offline Mode');
-      setStatusColor('#c62828');
+      setStatusKind('offline');
     }
     async function goOnline() {
       try {
@@ -90,15 +76,15 @@ export default function App() {
         if (remaining === 0) {
           await refresh();                     // only refresh when fully flushed
           setStatus('Online (Synchronized)');
-          setStatusColor('#2e7d32');
+          setStatusKind('ok');
         } else {
           setStatus('Online (Sync Pending)');
-          setStatusColor('#ef6c00');
+          setStatusKind('pending');
         }
         setTimeout(() => setStatus(''), 3000);
       } catch {
         setStatus('Online (Sync Pending)');
-        setStatusColor('#ef6c00');
+        setStatusKind('pending');
         setTimeout(() => setStatus(''), 4000);
       }
     }
@@ -280,15 +266,15 @@ export default function App() {
       if (remaining === 0) {
         await refresh();
         setStatus('Online (Manual Sync)');
-        setStatusColor('#2e7d32');
+        setStatusKind('ok');
       } else {
         setStatus('Sync Pending');
-        setStatusColor('#ef6c00');
+        setStatusKind('pending');
       }
       setTimeout(() => setStatus(''), 3000);
     } catch {
       setStatus('Sync failed');
-      setStatusColor('#ef6c00');
+      setStatusKind('pending');
       setTimeout(() => setStatus(''), 3000);
     }
   }
@@ -344,7 +330,7 @@ export default function App() {
 
   function showUndone() {
     setStatus('Undone');
-    setStatusColor('#2e7d32');
+    setStatusKind('ok');
     setTimeout(() => setStatus(''), 2000);
   }
 
@@ -371,30 +357,22 @@ export default function App() {
   return (
     <div className="container">
       {status && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 10,
-            right: 10,
-            backgroundColor: statusColor,
-            color: '#fff',
-            padding: '6px 10px',
-            borderRadius: 6,
-            fontSize: 13,
-            boxShadow: '0 2px 8px rgba(0,0,0,.15)',
-            zIndex: 1000
-          }}
-        >
+        <div className={`status ${statusKind}`}>
           {status}
         </div>
       )}
 
       <header>
-        <h1>Shopping List</h1>
-        <p>{remaining} item(s) remaining</p>
+        <div className="banner">
+          <h1>{APP_TITLE}</h1>
+          <p>{remaining} item(s) remaining</p>
+          <div className="progress" aria-hidden="true">
+            <i style={{ width: `${items.length ? (1 - remaining / items.length) * 100 : 0}%` }} />
+          </div>
+        </div>
 
-        <div className="row" style={{ marginLeft: 'auto', maxWidth: 620, alignItems: 'center' }}>
-          <label style={{ fontSize: 14 }}>Sort:&nbsp;</label>
+        <div className="row toolbar">
+          <label>Sort:&nbsp;</label>
           <select value={sort} onChange={e => changeSort(e.target.value)}>
             <option value="category">By category</option>
             <option value="alpha">Alphabetical</option>
@@ -402,12 +380,12 @@ export default function App() {
             <option value="">Manual (position)</option>
           </select>
 
-          <div className="actions" style={{ marginLeft: 'auto' }}>
+          <div className="actions">
             <button onClick={() => setScanning(true)} aria-label="Scan barcode">📷 Scan</button>
             <button onClick={manualSync} aria-label="Sync now">⟳ Sync</button>
             <button onClick={undoLast} disabled={!history.length} aria-label="Undo last">↶ Undo</button>
-            <button onClick={deleteChecked} disabled={!hasChecked} aria-label="Delete checked">🗑︎ Checked</button>
-            <button onClick={deleteAll} disabled={!items.length} aria-label="Delete all">🗑︎ All</button>
+            <button className="danger" onClick={deleteChecked} disabled={!hasChecked} aria-label="Delete checked">🗑︎ Checked</button>
+            <button className="danger" onClick={deleteAll} disabled={!items.length} aria-label="Delete all">🗑︎ All</button>
           </div>
         </div>
       </header>
@@ -441,15 +419,7 @@ export default function App() {
           >
             {CATS.map(c => <option key={c.key} value={c.key}>{c.key}</option>)}
           </select>
-          <button
-            type="submit"
-            style={{
-              background: KEY_TO_COLOR[form.category] || '#111',
-              color: getContrastColor(KEY_TO_COLOR[form.category] || '#111')
-            }}
-          >
-            Add
-          </button>
+          <button type="submit" className="add-button" data-cat={form.category}>Add</button>
         </div>
       </form>
 

@@ -1,9 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
-import { CATS } from './categories.js';
 import { gestureFor, isFullSwipe, startsAtEdge } from './swipe.js';
-
-const KEY_TO_COLOR = Object.fromEntries(CATS.map(c => [c.key, c.color]));
 
 // The library picks a row up after 120ms, which is shorter than many taps, and
 // then ignores the tap. Releasing within this time without moving still counts.
@@ -142,28 +139,17 @@ export default function ItemList({ items, onReorder, onToggle, onEdit, onDelete 
                           checked={item.isChecked}
                           onChange={() => onToggle(item)}
                         />
-                        <span className="cat-badge" style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          width: 22,
-                          height: 22,
-                          borderRadius: 6,
-                          marginRight: 8,
-                          fontSize: 12,
-                          color: '#fff',
-                          background: KEY_TO_COLOR[item.category] || '#999'
-                        }} aria-label={item.category}>
+                        <span className="cat-badge" data-cat={item.category} aria-label={item.category}>
                           <span className="cat-icon" aria-hidden="true" />
                         </span>
                         <span className="name">{item.name}</span>
-                        {item.qty && <span className="meta"> · {item.qty}</span>}
+                        {item.qty && <span className="meta qty"> · {item.qty}</span>}
                         {item.note && <span className="meta"> · {item.note}</span>}
                       </label>
 
                       <div className="actions">
                         <button onClick={() => onEdit(item)} aria-label="Edit">✎</button>
-                        <button onClick={() => onDelete(item.id)} aria-label="Delete">✕</button>
+                        <button className="danger" onClick={() => onDelete(item.id)} aria-label="Delete">✕</button>
                       </div>
                     </div>
                   </li>

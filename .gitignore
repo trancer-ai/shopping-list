@@ -27,3 +27,6 @@ client/.vite/
 
 # Local context/design notes
 .context/
+
+# Original palette files for skins (large)
+design/

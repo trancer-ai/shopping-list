@@ -1,28 +1,82 @@
-:root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; }
-body { margin: 0; background: #f6f7f9; color: #111; }
+/* The classic look. A skin (public/skins/<name>/skin.css) overrides these values,
+   and skinLayout.css adds the layout that skins share. See docs/skins.md. */
+:root {
+  --font: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+  --page: #f6f7f9;
+  --text: #111;
+  --muted: #666;
+  --qty: #666;
+  --surface: #fff;
+  --field: #fff;
+  --line: #ddd;
+  --button: #111;
+  --on-button: #fff;
+  --soft-text: #333;
+  --danger: #333;
+  --error: #b00020;
+  --swipe: #767676;
+  --swipe-full: #1565c0;
+  --overlay: rgba(0,0,0,.5);
+  --offline: #c62828;
+  --pending: #ef6c00;
+  --ok: #2e7d32;
+  --card-radius: 12px;
+  --row-radius: 10px;
+  --button-radius: 8px;
+  --badge-radius: 6px;
+  --card-shadow: 0 2px 8px rgba(0,0,0,.06);
+  --row-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+/* Category colours, and text that is readable on them */
+[data-cat] { --on-cat: #fff; }
+[data-cat="F&V"] { --cat: #1fc422; }
+[data-cat="Meat"] { --cat: #c20e0e; }
+[data-cat="Deli"] { --cat: #e67074; }
+[data-cat="Bakery"] { --cat: #deb159; --on-cat: #111; }
+[data-cat="General Food"] { --cat: #f0ec0a; --on-cat: #111; }
+[data-cat="Personal"] { --cat: #ca34db; }
+[data-cat="Cleaning"] { --cat: #051ced; }
+[data-cat="Cold Things"] { --cat: #05c3ed; }
+[data-cat="Utilities"] { --cat: #440201; }
+
+:root { font-family: var(--font); }
+body { margin: 0; background: var(--page); color: var(--text); }
 .container { max-width: 720px; margin: 0 auto; padding: 16px; }
 header { display: flex; align-items: baseline; gap: 12px; }
 /* NEW: allow header to wrap on small screens */
 header { flex-wrap: wrap; }
-.card { background: #fff; padding: 12px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); margin: 12px 0; }
+/* Only a wrapper for skins to style, so it has no box of its own here */
+.banner { display: contents; }
+.progress { display: none; }
+.toolbar { margin-left: auto; max-width: 620px; align-items: center; }
+.toolbar label { font-size: 14px; }
+.toolbar .actions { margin-left: auto; }
+.status { position: fixed; top: 10px; right: 10px; z-index: 1000; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+.status.offline { background: var(--offline); }
+.status.pending { background: var(--pending); }
+.status.ok { background: var(--ok); }
+.card { background: var(--surface); padding: 12px; border-radius: var(--card-radius); box-shadow: var(--card-shadow); margin: 12px 0; }
 .row { display: flex; gap: 8px; margin-bottom: 8px; }
 /* NEW: let rows wrap and prevent overflow from children */
 .row { flex-wrap: wrap; }
 .row > * { min-width: 0; }
-input { flex: 1; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; }
-button { padding: 8px 12px; border: 0; background: #111; color: #fff; border-radius: 8px; cursor: pointer; }
+input { flex: 1; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--button-radius); }
+button { padding: 8px 12px; border: 0; background: var(--button); color: var(--on-button); border-radius: var(--button-radius); cursor: pointer; }
+.add-button { background: var(--cat, var(--button)); color: var(--on-cat, var(--on-button)); }
+.overlay { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; background: var(--overlay); }
+.dialog { width: 90%; max-width: 360px; }
 .list { list-style: none; padding: 0; margin: 0; }
-.list li { position: relative; overflow: hidden; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.05); margin: 0 0 8px; }
-.row-content { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff; padding: 10px 12px; border-radius: 10px; transition: transform .15s; }
-/* Shown behind a row swiped left. Turns blue once letting go will open the editor */
-.swipe-hint { position: absolute; inset: 0 0 0 40%; display: flex; align-items: center; justify-content: flex-end; padding-right: 16px; border-radius: 10px; background: #767676; color: #fff; font-weight: 600; }
-.swipe-hint.full { background: #1565c0; }
+.list li { position: relative; overflow: hidden; border-radius: var(--row-radius); box-shadow: var(--row-shadow); margin: 0 0 8px; }
+.row-content { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface); padding: 10px 12px; border-radius: var(--row-radius); transition: transform .15s; }
+/* Shown behind a row swiped left. Changes colour once letting go will open the editor */
+.swipe-hint { position: absolute; inset: 0 0 0 40%; display: flex; align-items: center; justify-content: flex-end; padding-right: 16px; border-radius: var(--row-radius); background: var(--swipe); color: #fff; font-weight: 600; }
+.swipe-hint.full { background: var(--swipe-full); }
 /* A picked-up row has nothing behind it, so show the label on top of its buttons */
 .swipe-hint.lifted { left: auto; z-index: 1; padding-left: 16px; }
 /* Holding a row drags it, so it mustn't select text or open the iOS menu */
 .list li { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
 .list li.checked { opacity: .6; text-decoration: line-through; }
-.list li.dragging { opacity: 1; box-shadow: 0 8px 24px rgba(0,0,0,.28); outline: 2px solid #111; }
+.list li.dragging { opacity: 1; box-shadow: 0 8px 24px rgba(0,0,0,.28); outline: 2px solid var(--text); }
 /* Long item text wraps instead of pushing the row's buttons off screen */
 .list li label { min-width: 0; overflow-wrap: anywhere; }
 .list li .actions { flex-shrink: 0; }
@@ -30,8 +84,10 @@ button { padding: 8px 12px; border: 0; background: #111; color: #fff; border-rad
   .list li .actions button { padding: 8px; }
 }
 .name { font-weight: 600; }
-.meta { color: #666; font-size: .9em; }
-.actions button { background: transparent; color: #333; border: 1px solid #ddd; }
+.meta { color: var(--muted); font-size: .9em; }
+.qty { color: var(--qty); }
+.actions button { background: transparent; color: var(--soft-text); border: 1px solid var(--line); }
+.actions .danger { color: var(--danger); }
 .actions { display: flex; gap: 6px; }
 /* NEW: header toolbar responsiveness (does not affect item actions) */
 header .actions { flex-wrap: wrap; }
@@ -39,9 +95,11 @@ header .actions { flex-wrap: wrap; }
   header .actions { width: 100%; justify-content: flex-start; }
 }
 form button:disabled { opacity: .5; cursor: default; }
-.error { color: #b00020; }
+.error { color: var(--error); }
 .cat-badge {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: 22px;
     height: 22px;
     line-height: 22px;
@@ -49,7 +107,8 @@ form button:disabled { opacity: .5; cursor: default; }
     font-size: 12px;
     font-weight: 700;
     color: #fff;
-    border-radius: 6px;
+    background: var(--cat, #999);
+    border-radius: var(--badge-radius);
     margin: 0 8px 0 10px;
   }
     .cat-icon {
@@ -63,9 +122,9 @@ input, select, textarea {
 }
 select {
   padding: 10px 12px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--button-radius);
+  background: var(--field);
 }
 /* NEW: avoid any accidental horizontal scrolling */
 body, .container { overflow-x: hidden; }

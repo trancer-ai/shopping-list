@@ -5,24 +5,13 @@ export default function ItemDialog({ title, submitLabel, draft, onChange, onSubm
   const set = (field) => (e) => onChange({ ...draft, [field]: e.target.value });
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,.5)',
-        zIndex: 2000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center'
-      }}
-    >
+    <div className="overlay">
       <form
         onSubmit={onSubmit}
-        className="card"
+        className="card dialog"
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        style={{ background: '#fff', maxWidth: 360, width: '90%' }}
       >
         <h2>{title}</h2>
         <div className="row">
@@ -38,7 +27,7 @@ export default function ItemDialog({ title, submitLabel, draft, onChange, onSubm
             {CATS.map(c => <option key={c.key} value={c.key}>{c.key}</option>)}
           </select>
           <button type="submit" disabled={busy}>{submitLabel}</button>
-          <button type="button" onClick={onCancel}>Cancel</button>
+          <button type="button" className="secondary" onClick={onCancel}>Cancel</button>
         </div>
       </form>
     </div>
